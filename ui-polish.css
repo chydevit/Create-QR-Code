@@ -1,0 +1,231 @@
+/*
+  GenQr UI polish layer.
+  Loaded after the inline <style> in index.html, so rules here win at equal specificity.
+  Kept as its own file so it does not collide with other in-progress edits to index.html;
+  it can be folded into the inline <style> block later.
+*/
+
+:root {
+  /* Was #5e6673 (about 3.1:1 on the panels). This reaches about 4.7:1, which passes WCAG AA. */
+  --text-muted: #7a8290;
+  --divider: rgba(255, 255, 255, 0.06);
+}
+
+::selection {
+  background: rgba(226, 241, 99, 0.28);
+  color: #ffffff;
+}
+
+/* ---------- 1. Layout: never let the QR canvas push the page wider than the screen ---------- */
+
+.container,
+.workspace > * {
+  min-width: 0;
+}
+
+.previewStage {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#qrcode {
+  max-width: 100%;
+}
+
+/* Long readouts truncate with an ellipsis instead of widening their column. */
+.telemetryItem {
+  min-width: 0;
+}
+
+/* ---------- 2. Keep the live preview in view while scrolling the settings ---------- */
+
+@media (min-width: 921px) {
+  .workspace > aside.bezelShell {
+    position: sticky;
+    top: 20px;
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+  }
+}
+
+/* ---------- 3. Numbered steps and dividers in the settings panel ---------- */
+
+.workspace > section .bezelCore {
+  counter-reset: step;
+}
+
+.workspace > section .bezelCore > .fieldGroup {
+  gap: 10px;
+}
+
+.workspace > section .bezelCore > .fieldGroup > .labelRow > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.workspace > section .bezelCore > .fieldGroup > .labelRow > label::before {
+  counter-increment: step;
+  content: counter(step);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--accent-dim);
+  border: 1px solid rgba(226, 241, 99, 0.3);
+  color: var(--accent);
+  font: 600 11px/1 "JetBrains Mono", monospace;
+}
+
+.workspace > section .bezelCore > .specGrid3 ~ .fieldGroup {
+  padding-top: 22px;
+  border-top: 1px solid var(--divider);
+}
+
+/* ---------- 4. Readability: no text smaller than 11px ---------- */
+
+.telemetryKey,
+.wifiSubText,
+.kbdHint,
+.shapeBtn {
+  font-size: 11px;
+}
+
+.hint {
+  font-size: 12.5px;
+}
+
+.chipLabel {
+  letter-spacing: 0.06em;
+}
+
+/* ---------- 5. Bigger click and tap targets ---------- */
+
+.miniBadgeBtn,
+.stylePill,
+.checkPill,
+.shapeBtn,
+.paletteBtn {
+  min-height: 32px;
+}
+
+.chip {
+  min-height: 34px;
+}
+
+@media (pointer: coarse) {
+  .chip,
+  .miniBadgeBtn,
+  .stylePill,
+  .checkPill,
+  .shapeBtn,
+  .paletteBtn,
+  .btnGhost {
+    min-height: 40px;
+  }
+}
+
+/* ---------- 6. Visible keyboard focus ---------- */
+
+:is(button, input[type="range"], input[type="color"]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.logoDropzone:has(input[type="file"]:focus-visible) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(226, 241, 99, 0.14);
+}
+
+/* ---------- 7. Preview stage ---------- */
+
+.previewStage {
+  min-height: 360px;
+}
+
+.previewStage::before {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.07), transparent);
+  filter: blur(24px);
+  pointer-events: none;
+}
+
+#qrcode,
+.emptyState {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- 8. Phones ---------- */
+
+@media (max-width: 600px) {
+  .bezelShell {
+    border-radius: 24px;
+    padding: 5px;
+  }
+
+  .bezelCore {
+    border-radius: 19px;
+  }
+
+  .panelTitle {
+    font-size: 23px;
+  }
+
+  .previewStage {
+    min-height: 0;
+    padding: 20px;
+  }
+
+  /* iOS Safari zooms the page when a focused field is under 16px. */
+  input[type="text"],
+  input[type="number"],
+  input[type="password"],
+  select {
+    font-size: 16px !important;
+  }
+
+  .footer {
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .bezelCore {
+    padding: 16px;
+  }
+
+  .pillGrid4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .telemetryGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- 9. Respect reduced-motion settings ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

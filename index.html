@@ -3,7 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>QRCODE // Precision Matrix Studio</title>
+    <script>
+      (function () {
+        var pref = new URLSearchParams(location.search).get("theme");
+        try {
+          if (pref !== "light" && pref !== "dark" && pref !== "system") pref = localStorage.getItem("genqr-theme");
+        } catch (e) {}
+        var light = pref === "light" || (pref !== "dark" && window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches);
+        document.documentElement.setAttribute("data-theme", light ? "light" : "dark");
+      })();
+    </script>
+    <title data-i18n="meta.title">GenQr — QR Code Studio</title>
+    <link rel="icon" type="image/png" href="assets/genqr-mark.png" />
+    <link rel="apple-touch-icon" href="assets/genqr-mark.png" />
     <meta
       name="description"
       content="High-precision QR matrix generator with real-time contrast diagnostics, quiet-zone calibration, and vector/raster export."
@@ -11,7 +23,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Exo+2:wght@700&family=Kantumruy+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -20,22 +32,34 @@
       :root {
         --bg-deep: #07080a;
         --bg-elevated: #0d0f13;
-        --shell-bg: rgba(255, 255, 255, 0.025);
-        --shell-border: rgba(255, 255, 255, 0.07);
+        --shell-bg: rgba(var(--ink-rgb), 0.025);
+        --shell-border: rgba(var(--ink-rgb), 0.07);
         --core-bg: #111318;
-        --core-border: rgba(255, 255, 255, 0.08);
+        --core-border: rgba(var(--ink-rgb), 0.08);
         --core-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.09);
         --surface-input: #161920;
         --surface-hover: #1c2029;
         --text-primary: #f3f5f8;
         --text-secondary: #9ba3b0;
         --text-muted: #5e6673;
-        --accent: #e2f163;
+        --accent: #e2f163; /* accent for text, icons, focus lines */
+        --accent-fill: #e2f163; /* accent for filled buttons and dots */
+        --accent-rgb: 226, 241, 99; /* tints, active borders, glows */
         --accent-dim: rgba(226, 241, 99, 0.14);
         --accent-ink: #08090a;
         --danger: #f06449;
         --danger-bg: rgba(240, 100, 73, 0.12);
         --warn: #f59e0b;
+        --danger-text: #ff9b87;
+        --ink-rgb: 255, 255, 255; /* hairlines and hover surfaces sit on top of the panels */
+        --shadow-rgb: 0, 0, 0;
+        --shadow-k: 1; /* shadow strength multiplier */
+        --surface-focus: #1a1e26;
+        --topbar-bg: rgba(17, 19, 24, 0.85);
+        --toast-bg: rgba(13, 15, 19, 0.92);
+        --brand-ink: #ffffff;
+        --brand-gen: #35e3f0;
+        color-scheme: dark;
         --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
         --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
       }
@@ -57,16 +81,16 @@
         background-color: var(--bg-deep);
         background-image: radial-gradient(
             900px 500px at 12% 0%,
-            rgba(226, 241, 99, 0.055),
+            rgba(var(--accent-rgb), 0.055),
             transparent 65%
           ),
           radial-gradient(
             800px 500px at 90% 100%,
-            rgba(255, 255, 255, 0.03),
+            rgba(var(--ink-rgb), 0.03),
             transparent 60%
           );
         color: var(--text-primary);
-        font-family: "Plus Jakarta Sans", sans-serif;
+        font-family: "Plus Jakarta Sans", "Kantumruy Pro", sans-serif;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
@@ -102,9 +126,9 @@
         gap: 16px;
         padding: 12px 18px;
         border-radius: 999px;
-        background: rgba(17, 19, 24, 0.85);
+        background: var(--topbar-bg);
         border: 1px solid var(--core-border);
-        box-shadow: var(--core-highlight), 0 12px 32px rgba(0, 0, 0, 0.35);
+        box-shadow: var(--core-highlight), 0 12px 32px rgba(var(--shadow-rgb), calc(0.35 * var(--shadow-k)));
         backdrop-filter: blur(16px);
       }
 
@@ -115,34 +139,36 @@
       }
 
       .brandMark {
-        width: 32px;
-        height: 32px;
-        border-radius: 9px;
-        background: var(--accent);
-        color: var(--accent-ink);
-        display: grid;
-        place-items: center;
-        font-family: "JetBrains Mono", monospace;
-        font-weight: 600;
-        font-size: 13px;
-        letter-spacing: -0.04em;
-        box-shadow: 0 2px 12px rgba(226, 241, 99, 0.25);
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        object-fit: cover;
+        display: block;
+        flex-shrink: 0;
+        border: 1px solid rgba(53, 227, 240, 0.25);
+        box-shadow: 0 2px 14px rgba(53, 227, 240, 0.28), 0 2px 18px rgba(168, 85, 247, 0.18);
       }
 
       .brandTitle {
-        font-size: 14px;
-        font-weight: 600;
-        letter-spacing: -0.02em;
-        color: var(--text-primary);
+        font-family: "Exo 2", "Plus Jakarta Sans", "Kantumruy Pro", sans-serif;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        color: var(--brand-ink);
+      }
+
+      .brandTitle .brandGen {
+        color: var(--brand-gen);
+        text-shadow: 0 0 14px rgba(53, 227, 240, 0.35);
       }
 
       .brandSub {
-        font-family: "JetBrains Mono", monospace;
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
         font-size: 11px;
         color: var(--text-muted);
         margin-left: 8px;
         padding-left: 8px;
-        border-left: 1px solid rgba(255, 255, 255, 0.1);
+        border-left: 1px solid rgba(var(--ink-rgb), 0.1);
       }
 
       .topbarRight {
@@ -157,9 +183,9 @@
         gap: 7px;
         padding: 5px 11px;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        font-family: "JetBrains Mono", monospace;
+        background: rgba(var(--ink-rgb), 0.04);
+        border: 1px solid rgba(var(--ink-rgb), 0.07);
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
         font-size: 11px;
         color: var(--text-secondary);
         font-variant-numeric: tabular-nums;
@@ -169,8 +195,175 @@
         width: 7px;
         height: 7px;
         border-radius: 50%;
-        background: var(--accent);
-        box-shadow: 0 0 10px var(--accent);
+        background: var(--accent-fill);
+        box-shadow: 0 0 10px var(--accent-fill);
+      }
+
+      /* Segmented switches in the top bar: Language (EN / Khmer) and Appearance */
+      .langSwitch,
+      .appearanceSwitch {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 999px;
+        background: rgba(var(--ink-rgb), 0.04);
+        border: 1px solid rgba(var(--ink-rgb), 0.07);
+      }
+
+      .langBtn,
+      .themeBtn {
+        padding: 4px 11px;
+        border: none;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--text-secondary);
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.5;
+        cursor: pointer;
+        transition: background 0.2s var(--ease-out-expo), color 0.2s var(--ease-out-expo);
+      }
+
+      .langBtn[lang="km"] {
+        font-family: "Kantumruy Pro", sans-serif;
+        font-size: 12px;
+      }
+
+      .langBtn:hover,
+      .themeBtn:hover {
+        color: var(--text-primary);
+      }
+
+      .langBtn.active,
+      .themeBtn.active {
+        background: var(--accent-fill);
+        color: var(--accent-ink);
+      }
+
+      .langBtn:focus-visible,
+      .themeBtn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .themeBtn {
+        display: inline-grid;
+        place-items: center;
+        padding: 4px 8px;
+      }
+
+      .themeBtn svg {
+        display: block;
+      }
+
+      .switchLabel {
+        padding: 0 6px 0 8px;
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
+        font-size: 11px;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      /* ── Light appearance ─────────────────────────────────────────────── */
+      html[data-theme="light"] {
+        --bg-deep: #eef0f3;
+        --bg-elevated: #ffffff;
+        --shell-bg: rgba(15, 23, 42, 0.035);
+        --shell-border: rgba(15, 23, 42, 0.08);
+        --core-bg: #ffffff;
+        --core-border: rgba(15, 23, 42, 0.09);
+        --core-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        --surface-input: #f3f4f7;
+        --surface-hover: #e9ebef;
+        --surface-focus: #ffffff;
+        --text-primary: #0f141c;
+        --text-secondary: #4a5260;
+        --text-muted: #636a77;
+        --accent: #566500; /* lime text is unreadable on white: deep olive instead */
+        --accent-fill: #d6ea3c;
+        --accent-rgb: 120, 140, 0;
+        --accent-dim: rgba(190, 212, 30, 0.2);
+        --danger: #c2391f;
+        --danger-bg: rgba(220, 60, 40, 0.08);
+        --danger-text: #b42318;
+        --warn: #b45309;
+        --ink-rgb: 15, 23, 42;
+        --shadow-rgb: 15, 23, 42;
+        --shadow-k: 0.28;
+        --topbar-bg: rgba(255, 255, 255, 0.85);
+        --toast-bg: rgba(255, 255, 255, 0.96);
+        --brand-ink: #0f141c;
+        --brand-gen: #0b8fa0;
+        --divider: rgba(15, 23, 42, 0.08);
+        color-scheme: light;
+      }
+
+      /* Theme switches repaint everything at once instead of some parts fading */
+      html.themeSwitching *,
+      html.themeSwitching *::before,
+      html.themeSwitching *::after {
+        transition: none !important;
+      }
+
+      html[data-theme="light"] .btnPrimary {
+        border-color: #b3c51c; /* lime alone barely separates from white */
+      }
+
+      html[data-theme="light"] .btnPrimary:hover {
+        background: #e0f25a;
+      }
+
+      html[data-theme="light"] .brandTitle .brandGen {
+        text-shadow: none;
+      }
+
+      html[data-theme="light"] ::selection {
+        color: var(--text-primary);
+      }
+
+      html[data-theme="light"] .workspace > aside.bezelShell {
+        scrollbar-color: rgba(15, 23, 42, 0.2) transparent;
+      }
+
+      /* Khmer typography: no tracking on Khmer script, extra room for stacked vowels */
+      html[lang="km"] .panelTitle,
+      html[lang="km"] .wifiTitleText,
+      html[lang="km"] .telemetryKey,
+      html[lang="km"] .chipLabel,
+      html[lang="km"] .btnPrimary,
+      html[lang="km"] label {
+        letter-spacing: 0;
+      }
+
+      html[lang="km"] .panelTitle {
+        line-height: 1.45;
+      }
+
+      html[lang="km"] .panelDesc,
+      html[lang="km"] .hint,
+      html[lang="km"] .emptyState p {
+        line-height: 1.75;
+      }
+
+      /* Khmer glyphs read smaller than Latin at the same size: nudge the tiny UI text up 1px */
+      html[lang="km"] .telemetryKey,
+      html[lang="km"] .shapeBtn {
+        font-size: 11px;
+      }
+
+      html[lang="km"] .chipLabel,
+      html[lang="km"] .charCount,
+      html[lang="km"] .liveIndicator,
+      html[lang="km"] .wifiSubText,
+      html[lang="km"] .wifiStatusStrip,
+      html[lang="km"] .checkPill,
+      html[lang="km"] .stylePill,
+      html[lang="km"] .miniBadgeBtn,
+      html[lang="km"] .patternCard,
+      html[lang="km"] .logoSub {
+        font-size: 12px;
       }
 
       /* Main Asymmetric Workspace Grid */
@@ -187,12 +380,12 @@
         border: 1px solid var(--shell-border);
         border-radius: 28px;
         padding: 7px;
-        box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.65);
+        box-shadow: 0 24px 60px -12px rgba(var(--shadow-rgb), calc(0.65 * var(--shadow-k)));
         transition: border-color 0.35s var(--ease-out-expo);
       }
 
       .bezelShell:focus-within {
-        border-color: rgba(226, 241, 99, 0.22);
+        border-color: rgba(var(--accent-rgb), 0.22);
       }
 
       .bezelCore {
@@ -240,17 +433,20 @@
       }
 
       .chipLabel {
-        font-family: "JetBrains Mono", monospace;
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
         font-size: 11px;
         color: var(--text-muted);
         margin-right: 4px;
       }
 
       .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         padding: 6px 12px;
         border-radius: 999px;
         background: var(--surface-input);
-        border: 1px solid rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(var(--ink-rgb), 0.07);
         color: var(--text-secondary);
         font-size: 12px;
         font-weight: 500;
@@ -261,10 +457,15 @@
           border-color 0.2s var(--ease-out-expo);
       }
 
+      .chip svg {
+        opacity: 0.75;
+        flex-shrink: 0;
+      }
+
       .chip:hover {
         background: var(--surface-hover);
         color: var(--text-primary);
-        border-color: rgba(255, 255, 255, 0.16);
+        border-color: rgba(var(--ink-rgb), 0.16);
       }
 
       .chip:active {
@@ -274,7 +475,238 @@
       .chip.active {
         background: var(--accent-dim);
         color: var(--accent);
-        border-color: rgba(226, 241, 99, 0.35);
+        border-color: rgba(var(--accent-rgb), 0.35);
+      }
+
+      .chip.active svg {
+        opacity: 1;
+      }
+
+      /* Dedicated Wi-Fi Access Studio Panel */
+      .wifiStudioPanel {
+        display: none;
+        flex-direction: column;
+        gap: 14px;
+        padding: 18px;
+        border-radius: 16px;
+        background: linear-gradient(
+          165deg,
+          rgba(var(--accent-rgb), 0.05) 0%,
+          rgba(var(--ink-rgb), 0.02) 100%
+        );
+        border: 1px solid rgba(var(--accent-rgb), 0.24);
+        box-shadow: inset 0 1px 0 rgba(var(--accent-rgb), 0.1),
+          0 12px 28px rgba(var(--shadow-rgb), calc(0.25 * var(--shadow-k)));
+        animation: wifiSlideIn 0.24s var(--ease-out-expo);
+      }
+
+      .wifiStudioPanel.active {
+        display: flex;
+      }
+
+      @keyframes wifiSlideIn {
+        from {
+          opacity: 0;
+          transform: translateY(-6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .wifiPanelHeader {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(var(--ink-rgb), 0.07);
+      }
+
+      .wifiTitleGroup {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .wifiBadgeIcon {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: var(--accent-dim);
+        border: 1px solid rgba(var(--accent-rgb), 0.35);
+        color: var(--accent);
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+
+      .wifiTitleText {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text-primary);
+        letter-spacing: -0.01em;
+      }
+
+      .wifiSubText {
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
+        font-size: 10px;
+        color: var(--text-secondary);
+      }
+
+      .wifiHeaderActions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .wifiPassWrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      .wifiPassWrapper input {
+        width: 100%;
+        padding: 12px 42px 12px 14px;
+        border-radius: 13px;
+        border: 1px solid rgba(var(--ink-rgb), 0.09);
+        background: var(--surface-input);
+        color: var(--text-primary);
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        outline: none;
+        transition: border-color 0.2s var(--ease-out-expo),
+          background 0.2s var(--ease-out-expo),
+          box-shadow 0.2s var(--ease-out-expo);
+      }
+
+      .wifiPassWrapper input:hover:not(:disabled) {
+        border-color: rgba(var(--ink-rgb), 0.18);
+      }
+
+      .wifiPassWrapper input:focus:not(:disabled) {
+        background: var(--surface-focus);
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.14);
+      }
+
+      .wifiPassWrapper input:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .passToggleBtn {
+        position: absolute;
+        right: 8px;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-secondary);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        transition: color 0.18s ease, background 0.18s ease;
+      }
+
+      .passToggleBtn:hover:not(:disabled) {
+        color: var(--text-primary);
+        background: rgba(var(--ink-rgb), 0.06);
+      }
+
+      .passToggleBtn:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+
+      .wifiOptionsRow {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 12px;
+        align-items: end;
+      }
+
+      .pillGrid3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+
+      .wifiTogglesGroup {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .checkPill {
+        flex: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 7px 10px;
+        border-radius: 9px;
+        border: 1px solid rgba(var(--ink-rgb), 0.08);
+        background: var(--surface-input);
+        color: var(--text-secondary);
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
+        font-size: 11px;
+        font-weight: 500;
+        cursor: pointer;
+        user-select: none;
+        white-space: nowrap;
+        transition: all 0.18s var(--ease-out-expo);
+      }
+
+      .checkPill:hover {
+        color: var(--text-primary);
+        border-color: rgba(var(--ink-rgb), 0.18);
+      }
+
+      .checkPill.active {
+        background: var(--accent-dim);
+        color: var(--accent);
+        border-color: rgba(var(--accent-rgb), 0.4);
+      }
+
+      .checkDot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: rgba(var(--ink-rgb), 0.22);
+        transition: background 0.18s ease, box-shadow 0.18s ease;
+      }
+
+      .checkPill.active .checkDot {
+        background: var(--accent-fill);
+        box-shadow: 0 0 6px var(--accent-fill);
+      }
+
+      .wifiStatusStrip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding-top: 8px;
+        border-top: 1px solid rgba(var(--ink-rgb), 0.06);
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .wifiQuickFill {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
       }
 
       /* Form Controls */
@@ -299,7 +731,7 @@
       }
 
       .charCount {
-        font-family: "JetBrains Mono", monospace;
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
         font-size: 11px;
         color: var(--text-muted);
         font-variant-numeric: tabular-nums;
@@ -317,7 +749,7 @@
         width: 100%;
         padding: 13px 15px;
         border-radius: 13px;
-        border: 1px solid rgba(255, 255, 255, 0.09);
+        border: 1px solid rgba(var(--ink-rgb), 0.09);
         background: var(--surface-input);
         color: var(--text-primary);
         font-family: inherit;
@@ -330,7 +762,7 @@
       }
 
       input[type="number"] {
-        font-family: "JetBrains Mono", monospace;
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
         font-variant-numeric: tabular-nums;
       }
 
@@ -346,15 +778,15 @@
       input[type="text"]:hover,
       input[type="number"]:hover,
       select:hover {
-        border-color: rgba(255, 255, 255, 0.18);
+        border-color: rgba(var(--ink-rgb), 0.18);
       }
 
       input[type="text"]:focus,
       input[type="number"]:focus,
       select:focus {
-        background: #1a1e26;
+        background: var(--surface-focus);
         border-color: var(--accent);
-        box-shadow: 0 0 0 3px rgba(226, 241, 99, 0.14);
+        box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.14);
       }
 
       .kbdHint {
@@ -362,9 +794,9 @@
         right: 12px;
         padding: 4px 8px;
         border-radius: 7px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        font-family: "JetBrains Mono", monospace;
+        background: rgba(var(--ink-rgb), 0.05);
+        border: 1px solid rgba(var(--ink-rgb), 0.08);
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
         font-size: 10px;
         color: var(--text-secondary);
         pointer-events: none;
@@ -382,7 +814,7 @@
         border-radius: 12px;
         border: 1px solid rgba(240, 100, 73, 0.35);
         background: var(--danger-bg);
-        color: #ff9b87;
+        color: var(--danger-text);
         font-size: 13px;
         font-weight: 500;
       }
@@ -407,18 +839,18 @@
         gap: 10px;
         padding: 8px 12px;
         border-radius: 13px;
-        border: 1px solid rgba(255, 255, 255, 0.09);
+        border: 1px solid rgba(var(--ink-rgb), 0.09);
         background: var(--surface-input);
         transition: border-color 0.2s var(--ease-out-expo);
       }
 
       .colorField:hover {
-        border-color: rgba(255, 255, 255, 0.18);
+        border-color: rgba(var(--ink-rgb), 0.18);
       }
 
       .colorField:focus-within {
         border-color: var(--accent);
-        box-shadow: 0 0 0 3px rgba(226, 241, 99, 0.14);
+        box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.14);
       }
 
       input[type="color"] {
@@ -440,11 +872,11 @@
 
       input[type="color"]::-webkit-color-swatch {
         border-radius: 7px;
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        border: 1px solid rgba(var(--ink-rgb), 0.2);
       }
 
       .colorHex {
-        font-family: "JetBrains Mono", monospace;
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
         font-size: 13px;
         color: var(--text-primary);
         text-transform: uppercase;
@@ -475,7 +907,7 @@
         padding: 6px 11px;
         border-radius: 999px;
         background: var(--surface-input);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(var(--ink-rgb), 0.08);
         color: var(--text-secondary);
         font-size: 12px;
         font-weight: 500;
@@ -485,7 +917,7 @@
 
       .paletteBtn:hover {
         color: var(--text-primary);
-        border-color: rgba(255, 255, 255, 0.2);
+        border-color: rgba(var(--ink-rgb), 0.2);
         transform: translateY(-1px);
       }
 
@@ -493,7 +925,7 @@
         width: 12px;
         height: 12px;
         border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.25);
+        border: 1px solid rgba(var(--ink-rgb), 0.25);
       }
 
       /* Center Logo Upload & Calibration */
@@ -512,7 +944,7 @@
         gap: 12px;
         padding: 10px 14px;
         border-radius: 13px;
-        border: 1px dashed rgba(255, 255, 255, 0.16);
+        border: 1px dashed rgba(var(--ink-rgb), 0.16);
         background: var(--surface-input);
         cursor: pointer;
         transition: border-color 0.2s var(--ease-out-expo),
@@ -522,7 +954,7 @@
       .logoDropzone:hover,
       .logoDropzone.dragover {
         border-color: var(--accent);
-        background: #1a1e26;
+        background: var(--surface-focus);
       }
 
       .logoDropzone input[type="file"] {
@@ -545,8 +977,8 @@
         width: 36px;
         height: 36px;
         border-radius: 9px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(var(--ink-rgb), 0.05);
+        border: 1px solid rgba(var(--ink-rgb), 0.1);
         display: grid;
         place-items: center;
         overflow: hidden;
@@ -577,7 +1009,7 @@
       }
 
       .logoSub {
-        font-family: "JetBrains Mono", monospace;
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
         font-size: 11px;
         color: var(--text-muted);
       }
@@ -589,7 +1021,7 @@
         border-radius: 8px;
         border: 1px solid rgba(240, 100, 73, 0.3);
         background: var(--danger-bg);
-        color: #ff9b87;
+        color: var(--danger-text);
         font-size: 11px;
         font-weight: 600;
         cursor: pointer;
@@ -608,7 +1040,7 @@
         gap: 8px;
         padding: 10px 13px;
         border-radius: 13px;
-        border: 1px solid rgba(255, 255, 255, 0.09);
+        border: 1px solid rgba(var(--ink-rgb), 0.09);
         background: var(--surface-input);
       }
 
@@ -625,7 +1057,7 @@
         width: 100%;
         height: 5px;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.12);
+        background: rgba(var(--ink-rgb), 0.12);
         outline: none;
         cursor: pointer;
       }
@@ -636,9 +1068,9 @@
         width: 15px;
         height: 15px;
         border-radius: 50%;
-        background: var(--accent);
+        background: var(--accent-fill);
         border: 2px solid var(--bg-deep);
-        box-shadow: 0 0 8px rgba(226, 241, 99, 0.5);
+        box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.5);
         cursor: pointer;
       }
 
@@ -651,10 +1083,10 @@
       .shapeBtn {
         padding: 4px 6px;
         border-radius: 7px;
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(var(--ink-rgb), 0.07);
+        background: rgba(var(--ink-rgb), 0.03);
         color: var(--text-secondary);
-        font-family: "JetBrains Mono", monospace;
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
         font-size: 10px;
         cursor: pointer;
         transition: all 0.18s var(--ease-out-expo);
@@ -663,7 +1095,7 @@
       .shapeBtn.active {
         background: var(--accent-dim);
         color: var(--accent);
-        border-color: rgba(226, 241, 99, 0.35);
+        border-color: rgba(var(--accent-rgb), 0.35);
       }
 
       /* Matrix Style Studio (Modules, Eyes, Shaders) */
@@ -673,8 +1105,8 @@
         gap: 14px;
         padding: 16px;
         border-radius: 16px;
-        background: rgba(255, 255, 255, 0.02);
-        border: 1px solid rgba(255, 255, 255, 0.07);
+        background: rgba(var(--ink-rgb), 0.02);
+        border: 1px solid rgba(var(--ink-rgb), 0.07);
       }
 
       .moduleGrid6 {
@@ -691,10 +1123,10 @@
         gap: 6px;
         padding: 10px 6px;
         border-radius: 11px;
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(var(--ink-rgb), 0.08);
         background: var(--surface-input);
         color: var(--text-secondary);
-        font-family: "JetBrains Mono", monospace;
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
         font-size: 11px;
         font-weight: 500;
         cursor: pointer;
@@ -709,7 +1141,7 @@
       .patternCard:hover {
         background: var(--surface-hover);
         color: var(--text-primary);
-        border-color: rgba(255, 255, 255, 0.18);
+        border-color: rgba(var(--ink-rgb), 0.18);
       }
 
       .patternCard:hover svg {
@@ -720,8 +1152,8 @@
       .patternCard.active {
         background: var(--accent-dim);
         color: var(--accent);
-        border-color: rgba(226, 241, 99, 0.42);
-        box-shadow: inset 0 1px 0 rgba(226, 241, 99, 0.15);
+        border-color: rgba(var(--accent-rgb), 0.42);
+        box-shadow: inset 0 1px 0 rgba(var(--accent-rgb), 0.15);
       }
 
       .patternCard.active svg {
@@ -743,10 +1175,10 @@
       .stylePill {
         padding: 7px 8px;
         border-radius: 9px;
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(var(--ink-rgb), 0.08);
         background: var(--surface-input);
         color: var(--text-secondary);
-        font-family: "JetBrains Mono", monospace;
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
         font-size: 11px;
         font-weight: 500;
         cursor: pointer;
@@ -756,13 +1188,13 @@
 
       .stylePill:hover {
         color: var(--text-primary);
-        border-color: rgba(255, 255, 255, 0.18);
+        border-color: rgba(var(--ink-rgb), 0.18);
       }
 
       .stylePill.active {
         background: var(--accent-dim);
         color: var(--accent);
-        border-color: rgba(226, 241, 99, 0.4);
+        border-color: rgba(var(--accent-rgb), 0.4);
       }
 
       .specGridColors {
@@ -783,9 +1215,9 @@
         padding: 5px 10px;
         border-radius: 8px;
         background: var(--surface-input);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(var(--ink-rgb), 0.08);
         color: var(--text-secondary);
-        font-family: "JetBrains Mono", monospace;
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
         font-size: 11px;
         cursor: pointer;
         transition: all 0.18s var(--ease-out-expo);
@@ -793,13 +1225,13 @@
 
       .miniBadgeBtn:hover {
         color: var(--text-primary);
-        border-color: rgba(255, 255, 255, 0.2);
+        border-color: rgba(var(--ink-rgb), 0.2);
       }
 
       .miniBadgeBtn.active {
         background: var(--accent-dim);
         color: var(--accent);
-        border-color: rgba(226, 241, 99, 0.38);
+        border-color: rgba(var(--accent-rgb), 0.38);
       }
 
       /* Action Bar */
@@ -809,7 +1241,7 @@
         justify-content: space-between;
         gap: 12px;
         padding-top: 8px;
-        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        border-top: 1px solid rgba(var(--ink-rgb), 0.06);
       }
 
       .btnPrimary {
@@ -819,8 +1251,8 @@
         gap: 14px;
         padding: 8px 8px 8px 22px;
         border-radius: 999px;
-        border: 1px solid var(--accent);
-        background: var(--accent);
+        border: 1px solid var(--accent-fill);
+        background: var(--accent-fill);
         color: var(--accent-ink);
         font-family: inherit;
         font-size: 14px;
@@ -835,7 +1267,7 @@
 
       .btnPrimary:hover {
         background: #ebf77e;
-        box-shadow: 0 8px 28px rgba(226, 241, 99, 0.25);
+        box-shadow: 0 8px 28px rgba(var(--accent-rgb), 0.25);
       }
 
       .btnPrimary:active {
@@ -869,7 +1301,7 @@
         gap: 8px;
         padding: 11px 16px;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(var(--ink-rgb), 0.1);
         background: var(--surface-input);
         color: var(--text-primary);
         font-family: inherit;
@@ -884,7 +1316,7 @@
 
       .btnSecondary:hover:not(:disabled) {
         background: var(--surface-hover);
-        border-color: rgba(255, 255, 255, 0.22);
+        border-color: rgba(var(--ink-rgb), 0.22);
       }
 
       .btnSecondary:active:not(:disabled) {
@@ -912,7 +1344,7 @@
 
       .btnGhost:hover {
         color: var(--text-primary);
-        background: rgba(255, 255, 255, 0.04);
+        background: rgba(var(--ink-rgb), 0.04);
       }
 
       /* Right Column: Optical Viewport & Diagnostics */
@@ -923,24 +1355,24 @@
         border-radius: 16px;
         background: radial-gradient(
             circle at center,
-            rgba(255, 255, 255, 0.04) 0%,
-            rgba(255, 255, 255, 0.01) 100%
+            rgba(var(--ink-rgb), 0.04) 0%,
+            rgba(var(--ink-rgb), 0.01) 100%
           ),
           repeating-linear-gradient(
             0deg,
-            rgba(255, 255, 255, 0.02) 0px,
-            rgba(255, 255, 255, 0.02) 1px,
+            rgba(var(--ink-rgb), 0.02) 0px,
+            rgba(var(--ink-rgb), 0.02) 1px,
             transparent 1px,
             transparent 24px
           ),
           repeating-linear-gradient(
             90deg,
-            rgba(255, 255, 255, 0.02) 0px,
-            rgba(255, 255, 255, 0.02) 1px,
+            rgba(var(--ink-rgb), 0.02) 0px,
+            rgba(var(--ink-rgb), 0.02) 1px,
             transparent 1px,
             transparent 24px
           );
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(var(--ink-rgb), 0.08);
         display: grid;
         place-items: center;
         padding: 28px;
@@ -952,7 +1384,7 @@
         position: absolute;
         width: 10px;
         height: 10px;
-        border-color: rgba(255, 255, 255, 0.22);
+        border-color: rgba(var(--ink-rgb), 0.22);
         pointer-events: none;
       }
       .crosshair.tl {
@@ -985,7 +1417,7 @@
         place-items: center;
         border-radius: 14px;
         overflow: hidden;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+        box-shadow: 0 20px 50px rgba(var(--shadow-rgb), calc(0.55 * var(--shadow-k)));
         transition: transform 0.35s var(--ease-spring);
       }
 
@@ -1029,14 +1461,14 @@
         padding: 12px 14px;
         border-radius: 13px;
         background: var(--surface-input);
-        border: 1px solid rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(var(--ink-rgb), 0.06);
         display: flex;
         flex-direction: column;
         gap: 4px;
       }
 
       .telemetryKey {
-        font-family: "JetBrains Mono", monospace;
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
         font-size: 10px;
         text-transform: uppercase;
         letter-spacing: 0.08em;
@@ -1044,7 +1476,7 @@
       }
 
       .telemetryVal {
-        font-family: "JetBrains Mono", monospace;
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
         font-size: 13px;
         font-weight: 600;
         color: var(--text-primary);
@@ -1075,7 +1507,7 @@
         flex-direction: column;
         gap: 8px;
         padding-top: 8px;
-        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        border-top: 1px solid rgba(var(--ink-rgb), 0.06);
       }
 
       .historyList {
@@ -1089,9 +1521,9 @@
         padding: 6px 11px;
         border-radius: 9px;
         background: var(--surface-input);
-        border: 1px solid rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(var(--ink-rgb), 0.07);
         color: var(--text-secondary);
-        font-family: "JetBrains Mono", monospace;
+        font-family: "JetBrains Mono", "Kantumruy Pro", monospace;
         font-size: 11px;
         cursor: pointer;
         max-width: 160px;
@@ -1103,7 +1535,7 @@
 
       .historyPill:hover {
         color: var(--text-primary);
-        border-color: rgba(226, 241, 99, 0.35);
+        border-color: rgba(var(--accent-rgb), 0.35);
       }
 
       /* Toast Notification */
@@ -1114,14 +1546,14 @@
         transform: translateX(-50%) translateY(16px);
         padding: 10px 18px;
         border-radius: 999px;
-        border: 1px solid rgba(226, 241, 99, 0.35);
-        background: rgba(13, 15, 19, 0.92);
+        border: 1px solid rgba(var(--accent-rgb), 0.35);
+        background: var(--toast-bg);
         color: var(--text-primary);
         font-size: 13px;
         font-weight: 500;
         display: none;
         backdrop-filter: blur(12px);
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+        box-shadow: 0 16px 40px rgba(var(--shadow-rgb), calc(0.6 * var(--shadow-k)));
         z-index: 60;
       }
 
@@ -1169,7 +1601,8 @@
         .specGridColors,
         .eyeRow2,
         .exportRow,
-        .logoUploadRow {
+        .logoUploadRow,
+        .wifiOptionsRow {
           grid-template-columns: 1fr;
         }
         .moduleGrid6 {
@@ -1185,8 +1618,25 @@
         .brandSub {
           display: none;
         }
+        .topbar {
+          flex-wrap: wrap;
+          justify-content: center;
+          border-radius: 22px;
+        }
+        .topbarRight {
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 8px;
+        }
+      }
+
+      @media (max-width: 920px) {
+        .switchLabel {
+          display: none;
+        }
       }
     </style>
+    <link rel="stylesheet" href="ui-polish.css" />
   </head>
 
   <body>
@@ -1194,13 +1644,29 @@
       <!-- Floating Instrument Header -->
       <header class="topbar">
         <div class="brand">
-          <div class="brandMark">QR</div>
+          <img class="brandMark" src="assets/genqr-mark.png" alt="GenQr logo" width="36" height="36" />
           <div>
-            <span class="brandTitle">Matrix Studio</span>
-            <span class="brandSub">ISO/IEC 18004 CALIBRATED</span>
+            <span class="brandTitle"><span class="brandGen">Gen</span>Qr</span>
+            <span class="brandSub" data-i18n="brand.sub">ISO/IEC 18004 CALIBRATED</span>
           </div>
         </div>
         <div class="topbarRight">
+          <div class="langSwitch" role="group" aria-label="Language" data-i18n-aria="lang.label">
+            <button type="button" class="langBtn active" data-lang="en" lang="en" aria-pressed="true">EN</button>
+            <button type="button" class="langBtn" data-lang="km" lang="km" aria-pressed="false">ខ្មែរ</button>
+          </div>
+          <div class="appearanceSwitch" role="group" aria-label="Appearance" data-i18n-aria="theme.label">
+            <span class="switchLabel" aria-hidden="true" data-i18n="theme.label">Appearance</span>
+            <button type="button" class="themeBtn active" data-theme-pref="system" aria-pressed="true" aria-label="System" title="System" data-i18n-aria="theme.system" data-i18n-title="theme.system">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+            </button>
+            <button type="button" class="themeBtn" data-theme-pref="light" aria-pressed="false" aria-label="Light" title="Light" data-i18n-aria="theme.light" data-i18n-title="theme.light">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            </button>
+            <button type="button" class="themeBtn" data-theme-pref="dark" aria-pressed="false" aria-label="Dark" title="Dark" data-i18n-aria="theme.dark" data-i18n-title="theme.dark">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            </button>
+          </div>
           <div class="liveIndicator">
             <span class="statusDot" id="liveDot"></span>
             <span id="statusText">Ready</span>
@@ -1211,55 +1677,240 @@
       <!-- Main Asymmetric Bento Workspace -->
       <main class="workspace">
         <!-- Left Column: Configuration Deck -->
-        <section class="bezelShell" aria-label="QR Code Configuration">
+        <section class="bezelShell" aria-label="QR Code Configuration" data-i18n-aria="aria.config">
           <div class="bezelCore">
             <div class="panelHeader">
               <div>
-                <h1 class="panelTitle">Create QR Code</h1>
-                <p class="panelDesc">
+                <h1 class="panelTitle" data-i18n="panel.title">Create QR Code</h1>
+                <p class="panelDesc" data-i18n="panel.desc">
                   Encode any URL, Wi-Fi credential, or text payload with optical
                   contrast verification and quiet-zone margin calibration.
                 </p>
               </div>
             </div>
 
-            <!-- Quick Preset Payloads -->
+            <!-- Quick Preset Payloads & Mode Switcher -->
             <div class="templateRow">
-              <span class="chipLabel">PRESETS</span>
+              <span class="chipLabel" data-i18n="mode.label">MODE</span>
               <button
                 type="button"
                 class="chip active"
+                data-mode="url"
                 data-preset="https://github.com"
               >
-                Website URL
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <span data-i18n="mode.url">Website URL</span>
               </button>
               <button
                 type="button"
                 class="chip"
+                id="wifiModeChip"
+                data-mode="wifi"
                 data-preset="WIFI:T:WPA;S:Studio_5G;P:precision2026;;"
               >
-                Wi-Fi Access
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg>
+                <span data-i18n="mode.wifi">Wi-Fi Access</span>
               </button>
               <button
                 type="button"
                 class="chip"
+                data-mode="email"
                 data-preset="mailto:hello@example.com?subject=Project%20Inquiry"
               >
-                Email Direct
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                <span data-i18n="mode.email">Email Direct</span>
               </button>
               <button
                 type="button"
                 class="chip"
+                data-mode="vcard"
                 data-preset="BEGIN:VCARD&#10;VERSION:3.0&#10;FN:Alex Morgan&#10;TEL:+1-415-890-2310&#10;END:VCARD"
               >
-                vCard Contact
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span data-i18n="mode.vcard">vCard Contact</span>
               </button>
+            </div>
+
+            <!-- Interactive Wi-Fi Access Configuration Builder -->
+            <div class="wifiStudioPanel" id="wifiStudioPanel" aria-label="Wi-Fi QR Code Configuration" data-i18n-aria="aria.wifiConfig">
+              <div class="wifiPanelHeader">
+                <div class="wifiTitleGroup">
+                  <div class="wifiBadgeIcon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 20h.01" />
+                      <path d="M2 8.82a15 15 0 0 1 20 0" />
+                      <path d="M5 12.859a10 10 0 0 1 14 0" />
+                      <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="wifiTitleText" data-i18n="wifi.title">Wi-Fi Auto-Connect Studio</div>
+                    <div class="wifiSubText" id="wifiStatusDiag">IEEE 802.11 · iOS &amp; Android Camera Ready</div>
+                  </div>
+                </div>
+
+                <div class="wifiHeaderActions">
+                  <button
+                    type="button"
+                    class="miniBadgeBtn"
+                    id="wifiEmblemQuickBtn"
+                    title="Embed Wi-Fi center emblem"
+                    data-i18n-title="wifi.emblemBtnTitle"
+                  >
+                    + Wi-Fi Center Icon
+                  </button>
+                  <button
+                    type="button"
+                    class="miniBadgeBtn active"
+                    id="wifiCardModeBtn"
+                    title="Render printable Wi-Fi Sign Card with SSID and password"
+                    data-i18n-title="wifi.cardBtnTitle"
+                    data-i18n="wifi.cardBtn"
+                  >
+                    Printable Wi-Fi Card
+                  </button>
+                </div>
+              </div>
+
+              <!-- SSID & Password Inputs -->
+              <div class="specGrid2">
+                <div class="fieldGroup">
+                  <div class="labelRow">
+                    <label for="wifiSsid" data-i18n="wifi.ssidLabel">Network Name (SSID)</label>
+                    <span class="charCount" id="wifiSsidHint">Required</span>
+                  </div>
+                  <input
+                    type="text"
+                    id="wifiSsid"
+                    value="Studio_5G"
+                    placeholder="e.g. Home_5G_Fiber"
+                    data-i18n-placeholder="wifi.ssidPlaceholder"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                </div>
+
+                <div class="fieldGroup">
+                  <div class="labelRow">
+                    <label for="wifiPass" data-i18n="wifi.passLabel">Wi-Fi Password</label>
+                    <span class="charCount" id="wifiPassHint">WPA2/3 · 13 chars</span>
+                  </div>
+                  <div class="wifiPassWrapper">
+                    <input
+                      type="password"
+                      id="wifiPass"
+                      value="precision2026"
+                      placeholder="Enter network password..."
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+                    <button
+                      type="button"
+                      class="passToggleBtn"
+                      id="toggleWifiPassBtn"
+                      aria-label="Show or hide Wi-Fi password"
+                      title="Show / Hide Password"
+                      data-i18n-aria="wifi.togglePassAria"
+                      data-i18n-title="wifi.togglePassTitle"
+                    >
+                      <svg id="eyeIconOpen" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                      <svg id="eyeIconClosed" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none">
+                        <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                        <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                        <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                        <line x1="2" x2="22" y1="2" y2="22" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Encryption Protocol & Visibility Toggles -->
+              <div class="wifiOptionsRow">
+                <div>
+                  <div class="telemetryKey" style="margin-bottom: 6px" data-i18n="wifi.security">Security Encryption</div>
+                  <div class="pillGrid3" role="group" aria-label="Wi-Fi security encryption" data-i18n-aria="wifi.securityAria">
+                    <button type="button" class="stylePill active" data-wifi-auth="WPA">
+                      WPA / WPA2 / WPA3
+                    </button>
+                    <button type="button" class="stylePill" data-wifi-auth="WEP" data-i18n="wifi.auth.wep">
+                      WEP Legacy
+                    </button>
+                    <button type="button" class="stylePill" data-wifi-auth="nopass" data-i18n="wifi.auth.nopass">
+                      Open (No Pass)
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="telemetryKey" style="margin-bottom: 6px" data-i18n="wifi.broadcast">Broadcast &amp; Card Display</div>
+                  <div class="wifiTogglesGroup">
+                    <button
+                      type="button"
+                      class="checkPill"
+                      id="wifiHiddenBtn"
+                      aria-pressed="false"
+                      title="Enable if router hides its SSID broadcast (H:true)"
+                      data-i18n-title="wifi.hiddenTitle"
+                    >
+                      <span class="checkDot"></span>
+                      <span data-i18n="wifi.hidden">Hidden SSID</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="checkPill active"
+                      id="wifiShowCardPassBtn"
+                      aria-pressed="true"
+                      title="Print cleartext password on the exported Wi-Fi Sign Card"
+                      data-i18n-title="wifi.showKeyTitle"
+                    >
+                      <span class="checkDot"></span>
+                      <span data-i18n="wifi.showKey">Show Key on Card</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Router Templates & Escaping Readout -->
+              <div class="wifiStatusStrip">
+                <div class="wifiQuickFill">
+                  <span data-i18n="wifi.templates">TEMPLATES:</span>
+                  <button
+                    type="button"
+                    class="miniBadgeBtn"
+                    data-i18n="wifi.tpl.fiber"
+                    data-wifi-sample='{"ssid":"Studio_5G","pass":"precision2026","auth":"WPA","hidden":false}'
+                  >
+                    5GHz Fiber
+                  </button>
+                  <button
+                    type="button"
+                    class="miniBadgeBtn"
+                    data-i18n="wifi.tpl.guest"
+                    data-wifi-sample='{"ssid":"Cafe_Guest_WiFi","pass":"","auth":"nopass","hidden":false}'
+                  >
+                    Guest Open
+                  </button>
+                  <button
+                    type="button"
+                    class="miniBadgeBtn"
+                    data-i18n="wifi.tpl.lab"
+                    data-wifi-sample='{"ssid":"Corp_Secure_Lab","pass":"Vault#99!Lab","auth":"WPA","hidden":true}'
+                  >
+                    Hidden Lab
+                  </button>
+                </div>
+                <span id="wifiEscapeStatus">RFC Special Chars Auto-Escaped</span>
+              </div>
             </div>
 
             <!-- Primary Payload Input -->
             <div class="fieldGroup">
               <div class="labelRow">
-                <label for="payload">Payload (URL or text)</label>
+                <label for="payload" id="payloadLabel">Payload (URL or text)</label>
                 <span class="charCount" id="charCount">18 chars</span>
               </div>
               <div class="inputWrapper">
@@ -1268,12 +1919,13 @@
                   id="payload"
                   value="https://github.com"
                   placeholder="https://example.com or text payload..."
+                  data-i18n-placeholder="payload.placeholder"
                   autocomplete="off"
                   spellcheck="false"
                 />
                 <span class="kbdHint">ENTER ↵</span>
               </div>
-              <div class="hint">
+              <div class="hint" id="payloadHint">
                 Updates live as you type, or press <strong>Enter</strong> to
                 regenerate immediately.
               </div>
@@ -1283,7 +1935,7 @@
             <!-- Matrix Geometry & Error Correction -->
             <div class="specGrid3">
               <div class="fieldGroup">
-                <label for="size">Resolution (px)</label>
+                <label for="size" data-i18n="spec.size">Resolution (px)</label>
                 <input
                   type="number"
                   id="size"
@@ -1295,17 +1947,17 @@
               </div>
 
               <div class="fieldGroup">
-                <label for="ecc">Error Recovery</label>
+                <label for="ecc" data-i18n="spec.ecc">Error Recovery</label>
                 <select id="ecc">
-                  <option value="L">Level L (7%)</option>
-                  <option value="M">Level M (15%)</option>
-                  <option value="Q">Level Q (25%)</option>
-                  <option value="H" selected>Level H (30% Max)</option>
+                  <option value="L" data-i18n="spec.eccL">Level L (7%)</option>
+                  <option value="M" data-i18n="spec.eccM">Level M (15%)</option>
+                  <option value="Q" data-i18n="spec.eccQ">Level Q (25%)</option>
+                  <option value="H" selected data-i18n="spec.eccH">Level H (30% Max)</option>
                 </select>
               </div>
 
               <div class="fieldGroup">
-                <label for="margin">Quiet Zone (modules)</label>
+                <label for="margin" data-i18n="spec.margin">Quiet Zone (modules)</label>
                 <input
                   type="number"
                   id="margin"
@@ -1319,18 +1971,19 @@
             <!-- Matrix Pattern & Eye Geometry Studio -->
             <div class="fieldGroup">
               <div class="labelRow">
-                <label>Matrix Style &amp; Eye Geometry</label>
+                <label data-i18n="style.label">Matrix Style &amp; Eye Geometry</label>
                 <span class="charCount" id="styleSummaryText">Circular Flowcode · Medallion</span>
               </div>
 
               <div class="styleStudioBox">
                 <!-- One-Click Designer Style Presets -->
                 <div class="templateRow">
-                  <span class="chipLabel">STYLE DECK</span>
+                  <span class="chipLabel" data-i18n="style.deck">STYLE DECK</span>
                   <button
                     type="button"
                     class="miniBadgeBtn active"
                     data-style-preset="sofi-flowcode"
+                    data-i18n="preset.sofi-flowcode"
                   >
                     SoFi Flowcode (Circle)
                   </button>
@@ -1338,6 +1991,7 @@
                     type="button"
                     class="miniBadgeBtn"
                     data-style-preset="liquid-pro"
+                    data-i18n="preset.liquid-pro"
                   >
                     Liquid Squircle
                   </button>
@@ -1345,6 +1999,7 @@
                     type="button"
                     class="miniBadgeBtn"
                     data-style-preset="cyber-dots"
+                    data-i18n="preset.cyber-dots"
                   >
                     Cyber Dots
                   </button>
@@ -1352,6 +2007,7 @@
                     type="button"
                     class="miniBadgeBtn"
                     data-style-preset="diamond-luxe"
+                    data-i18n="preset.diamond-luxe"
                   >
                     Diamond Luxe
                   </button>
@@ -1359,6 +2015,7 @@
                     type="button"
                     class="miniBadgeBtn"
                     data-style-preset="leaf-organic"
+                    data-i18n="preset.leaf-organic"
                   >
                     Organic Leaf
                   </button>
@@ -1366,6 +2023,7 @@
                     type="button"
                     class="miniBadgeBtn"
                     data-style-preset="classic-iso"
+                    data-i18n="preset.classic-iso"
                   >
                     Classic ISO
                   </button>
@@ -1374,32 +2032,35 @@
                 <!-- Frame Architecture & Flowcode Medallion Labels -->
                 <div class="specGrid3" id="flowcodeTextControls">
                   <div class="fieldGroup">
-                    <label for="brandText" style="font-size: 11px; color: var(--text-secondary)">Center Brand Lockup</label>
+                    <label for="brandText" data-i18n="style.brandLabel" style="font-size: 11px; color: var(--text-secondary)">Center Brand Lockup</label>
                     <input
                       type="text"
                       id="brandText"
-                      value="SoFi"
-                      placeholder="e.g. SoFi"
+                      value=""
+                      placeholder="Optional, e.g. your brand"
+                      data-i18n-placeholder="style.brandPlaceholder"
                       style="padding: 9px 11px; font-size: 13px"
                     />
                   </div>
                   <div class="fieldGroup">
-                    <label for="rimText" style="font-size: 11px; color: var(--text-secondary)">Curved Bottom Arc Text</label>
+                    <label for="rimText" data-i18n="style.rimLabel" style="font-size: 11px; color: var(--text-secondary)">Curved Bottom Arc Text</label>
                     <input
                       type="text"
                       id="rimText"
                       value="PRIVACY.FLOWCODE.COM"
                       placeholder="e.g. PRIVACY.FLOWCODE.COM"
+                      data-i18n-placeholder="style.rimPlaceholder"
                       style="padding: 9px 11px; font-size: 12px"
                     />
                   </div>
                   <div class="fieldGroup">
-                    <label for="eyeTagText" style="font-size: 11px; color: var(--text-secondary)">Corner Eye Tag</label>
+                    <label for="eyeTagText" data-i18n="style.eyeTagLabel" style="font-size: 11px; color: var(--text-secondary)">Corner Eye Tag</label>
                     <input
                       type="text"
                       id="eyeTagText"
                       value="FLOWCODE"
                       placeholder="e.g. FLOWCODE"
+                      data-i18n-placeholder="style.eyeTagPlaceholder"
                       style="padding: 9px 11px; font-size: 12px"
                     />
                   </div>
@@ -1407,8 +2068,8 @@
 
                 <!-- 6 Data Module Patterns with Visual Glyphs -->
                 <div>
-                  <div class="telemetryKey" style="margin-bottom: 6px">Data Module Pattern</div>
-                  <div class="moduleGrid6" role="group" aria-label="Data module pattern">
+                  <div class="telemetryKey" style="margin-bottom: 6px" data-i18n="style.modulePattern">Data Module Pattern</div>
+                  <div class="moduleGrid6" role="group" aria-label="Data module pattern" data-i18n-aria="style.modulePatternAria">
                     <button type="button" class="patternCard" data-module="square">
                       <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
                         <rect x="2" y="2" width="7" height="7" />
@@ -1416,7 +2077,7 @@
                         <rect x="2" y="11" width="7" height="7" />
                         <rect x="11" y="11" width="7" height="7" />
                       </svg>
-                      <span>Sharp</span>
+                      <span data-i18n="module.square">Sharp</span>
                     </button>
 
                     <button type="button" class="patternCard" data-module="rounded">
@@ -1426,7 +2087,7 @@
                         <rect x="2" y="11" width="7" height="7" rx="2.4" />
                         <rect x="11" y="11" width="7" height="7" rx="2.4" />
                       </svg>
-                      <span>Rounded</span>
+                      <span data-i18n="module.rounded">Rounded</span>
                     </button>
 
                     <button type="button" class="patternCard" data-module="dots">
@@ -1436,7 +2097,7 @@
                         <circle cx="5.5" cy="14.5" r="3.4" />
                         <circle cx="14.5" cy="14.5" r="3.4" />
                       </svg>
-                      <span>Dots</span>
+                      <span data-i18n="module.dots">Dots</span>
                     </button>
 
                     <button type="button" class="patternCard active" data-module="liquid">
@@ -1445,7 +2106,7 @@
                         <rect x="2" y="11" width="7" height="7" rx="3.5" />
                         <rect x="11" y="11" width="7" height="7" rx="3.5" />
                       </svg>
-                      <span>Liquid</span>
+                      <span data-i18n="module.liquid">Liquid</span>
                     </button>
 
                     <button type="button" class="patternCard" data-module="diamond">
@@ -1455,7 +2116,7 @@
                         <polygon points="5.5,10.5 9.5,14.5 5.5,18.5 1.5,14.5" />
                         <polygon points="14.5,10.5 18.5,14.5 14.5,18.5 10.5,14.5" />
                       </svg>
-                      <span>Diamond</span>
+                      <span data-i18n="module.diamond">Diamond</span>
                     </button>
 
                     <button type="button" class="patternCard" data-module="classy">
@@ -1465,7 +2126,7 @@
                         <path d="M5.5,11 H9 V14.5 A3.5,3.5 0 0,1 5.5,18 H2 V14.5 A3.5,3.5 0 0,1 5.5,11 Z" />
                         <path d="M14.5,11 H18 V14.5 A3.5,3.5 0 0,1 14.5,18 H11 V14.5 A3.5,3.5 0 0,1 14.5,11 Z" />
                       </svg>
-                      <span>Leaf</span>
+                      <span data-i18n="module.classy">Leaf</span>
                     </button>
                   </div>
                 </div>
@@ -1473,36 +2134,36 @@
                 <!-- Corner Eye Frame & Eye Center -->
                 <div class="eyeRow2">
                   <div>
-                    <div class="telemetryKey" style="margin-bottom: 6px">Corner Eye Ring</div>
-                    <div class="pillGrid4" role="group" aria-label="Corner eye outer frame">
-                      <button type="button" class="stylePill" data-eye-frame="square">
+                    <div class="telemetryKey" style="margin-bottom: 6px" data-i18n="style.eyeRing">Corner Eye Ring</div>
+                    <div class="pillGrid4" role="group" aria-label="Corner eye outer frame" data-i18n-aria="style.eyeRingAria">
+                      <button type="button" class="stylePill" data-eye-frame="square" data-i18n="eye.square">
                         Sharp
                       </button>
-                      <button type="button" class="stylePill active" data-eye-frame="squircle">
+                      <button type="button" class="stylePill active" data-eye-frame="squircle" data-i18n="eye.squircle">
                         Squircle
                       </button>
-                      <button type="button" class="stylePill" data-eye-frame="circle">
+                      <button type="button" class="stylePill" data-eye-frame="circle" data-i18n="eye.circle">
                         Circle
                       </button>
-                      <button type="button" class="stylePill" data-eye-frame="leaf">
+                      <button type="button" class="stylePill" data-eye-frame="leaf" data-i18n="eye.leaf">
                         Leaf
                       </button>
                     </div>
                   </div>
 
                   <div>
-                    <div class="telemetryKey" style="margin-bottom: 6px">Corner Eye Core</div>
-                    <div class="pillGrid4" role="group" aria-label="Corner eye center shape">
-                      <button type="button" class="stylePill" data-eye-ball="square">
+                    <div class="telemetryKey" style="margin-bottom: 6px" data-i18n="style.eyeCore">Corner Eye Core</div>
+                    <div class="pillGrid4" role="group" aria-label="Corner eye center shape" data-i18n-aria="style.eyeCoreAria">
+                      <button type="button" class="stylePill" data-eye-ball="square" data-i18n="eye.square">
                         Sharp
                       </button>
-                      <button type="button" class="stylePill active" data-eye-ball="rounded">
+                      <button type="button" class="stylePill active" data-eye-ball="rounded" data-i18n="eye.squircle">
                         Squircle
                       </button>
-                      <button type="button" class="stylePill" data-eye-ball="circle">
+                      <button type="button" class="stylePill" data-eye-ball="circle" data-i18n="eye.circle">
                         Circle
                       </button>
-                      <button type="button" class="stylePill" data-eye-ball="diamond">
+                      <button type="button" class="stylePill" data-eye-ball="diamond" data-i18n="eye.diamond">
                         Diamond
                       </button>
                     </div>
@@ -1514,47 +2175,47 @@
             <!-- Color Calibration & Gradient Shader -->
             <div class="fieldGroup">
               <div class="labelRow">
-                <label>Optical Contrast &amp; Gradient Shader</label>
+                <label data-i18n="color.label">Optical Contrast &amp; Gradient Shader</label>
                 <span class="charCount" id="contrastBadge">Contrast 18.4:1 · AAA</span>
               </div>
 
               <!-- Shader Mode Selector -->
-              <div class="pillGrid4" role="group" aria-label="Color shader mode">
-                <button type="button" class="stylePill" data-shader="solid">
+              <div class="pillGrid4" role="group" aria-label="Color shader mode" data-i18n-aria="color.shaderAria">
+                <button type="button" class="stylePill" data-shader="solid" data-i18n="shader.solid">
                   Solid Ink
                 </button>
-                <button type="button" class="stylePill active" data-shader="linear">
+                <button type="button" class="stylePill active" data-shader="linear" data-i18n="shader.linear">
                   Linear Grad
                 </button>
-                <button type="button" class="stylePill" data-shader="radial">
+                <button type="button" class="stylePill" data-shader="radial" data-i18n="shader.radial">
                   Radial Glow
                 </button>
-                <button type="button" class="stylePill" data-shader="accent-eyes">
+                <button type="button" class="stylePill" data-shader="accent-eyes" data-i18n="shader.accent-eyes">
                   Two-Tone Eyes
                 </button>
               </div>
 
               <div class="specGridColors">
                 <div class="colorField">
-                  <input type="color" id="darkColor" value="#ffffff" aria-label="Primary foreground color" />
+                  <input type="color" id="darkColor" value="#ffffff" aria-label="Primary foreground color" data-i18n-aria="color.darkAria" />
                   <div>
-                    <div class="telemetryKey">Modules / Ink</div>
+                    <div class="telemetryKey" data-i18n="color.dark">Modules / Ink</div>
                     <div class="colorHex" id="darkHex">#FFFFFF</div>
                   </div>
                 </div>
 
                 <div class="colorField">
-                  <input type="color" id="accentColor" value="#0c628d" aria-label="Gradient or eye accent color" />
+                  <input type="color" id="accentColor" value="#0c628d" aria-label="Gradient or eye accent color" data-i18n-aria="color.accentAria" />
                   <div>
-                    <div class="telemetryKey">Accent / Rim</div>
+                    <div class="telemetryKey" data-i18n="color.accent">Accent / Rim</div>
                     <div class="colorHex" id="accentHex">#0C628D</div>
                   </div>
                 </div>
 
                 <div class="colorField">
-                  <input type="color" id="lightColor" value="#071936" aria-label="Background color" />
+                  <input type="color" id="lightColor" value="#071936" aria-label="Background color" data-i18n-aria="color.lightAria" />
                   <div>
-                    <div class="telemetryKey">Disc / Base</div>
+                    <div class="telemetryKey" data-i18n="color.light">Disc / Base</div>
                     <div class="colorHex" id="lightHex">#071936</div>
                   </div>
                 </div>
@@ -1571,7 +2232,7 @@
                     data-light="#071936"
                   >
                     <span class="paletteDot" style="background: linear-gradient(135deg, #071936, #0c628d)"></span>
-                    SoFi Ocean
+                    <span data-i18n="palette.ocean">SoFi Ocean</span>
                   </button>
                   <button
                     type="button"
@@ -1581,7 +2242,7 @@
                     data-light="#ffffff"
                   >
                     <span class="paletteDot" style="background: linear-gradient(135deg, #0b1220, #2563eb)"></span>
-                    Cobalt Ink
+                    <span data-i18n="palette.cobalt">Cobalt Ink</span>
                   </button>
                   <button
                     type="button"
@@ -1591,7 +2252,7 @@
                     data-light="#e2f163"
                   >
                     <span class="paletteDot" style="background: #e2f163"></span>
-                    Acid Volt
+                    <span data-i18n="palette.volt">Acid Volt</span>
                   </button>
                   <button
                     type="button"
@@ -1601,7 +2262,7 @@
                     data-light="#f0fdf4"
                   >
                     <span class="paletteDot" style="background: linear-gradient(135deg, #064e3b, #0d9488)"></span>
-                    Emerald Duotone
+                    <span data-i18n="palette.emerald">Emerald Duotone</span>
                   </button>
                   <button
                     type="button"
@@ -1611,7 +2272,7 @@
                     data-light="#fff1f2"
                   >
                     <span class="paletteDot" style="background: linear-gradient(135deg, #18181b, #e11d48)"></span>
-                    Crimson Pulse
+                    <span data-i18n="palette.crimson">Crimson Pulse</span>
                   </button>
                   <button
                     type="button"
@@ -1621,7 +2282,7 @@
                     data-light="#090d16"
                   >
                     <span class="paletteDot" style="background: #090d16; border-color: #e2f163"></span>
-                    Night Matrix
+                    <span data-i18n="palette.night">Night Matrix</span>
                   </button>
                 </div>
               </div>
@@ -1630,7 +2291,7 @@
             <!-- Center Logo Emblem Upload & Calibration -->
             <div class="fieldGroup">
               <div class="labelRow">
-                <label for="logoInput">Center Logo Emblem</label>
+                <label for="logoInput" data-i18n="logo.label">Center Logo Emblem</label>
                 <span class="charCount" id="logoStatusHint">Optional · Auto-ECC H</span>
               </div>
 
@@ -1641,6 +2302,7 @@
                     id="logoInput"
                     accept="image/png,image/jpeg,image/svg+xml,image/webp"
                     aria-label="Upload center logo image"
+                    data-i18n-aria="logo.uploadAria"
                   />
                   <div class="logoPreviewInfo">
                     <div class="logoThumb" id="logoThumb">
@@ -1669,6 +2331,8 @@
                     class="logoRemoveBtn"
                     id="logoRemoveBtn"
                     title="Remove center logo"
+                    data-i18n-title="logo.removeTitle"
+                    data-i18n="logo.remove"
                   >
                     Remove
                   </button>
@@ -1676,7 +2340,7 @@
 
                 <div class="logoControlsCol">
                   <div class="rangeRow">
-                    <span class="telemetryKey">Scale</span>
+                    <span class="telemetryKey" data-i18n="logo.scale">Scale</span>
                     <span class="charCount" id="logoScaleVal">22%</span>
                   </div>
                   <input
@@ -1687,15 +2351,16 @@
                     step="1"
                     value="22"
                     aria-label="Logo scale percentage"
+                    data-i18n-aria="logo.scaleAria"
                   />
-                  <div class="shapePills" role="group" aria-label="Logo frame shape">
-                    <button type="button" class="shapeBtn active" data-shape="squircle">
+                  <div class="shapePills" role="group" aria-label="Logo frame shape" data-i18n-aria="logo.shapeAria">
+                    <button type="button" class="shapeBtn active" data-shape="squircle" data-i18n="shape.squircle">
                       Squircle
                     </button>
-                    <button type="button" class="shapeBtn" data-shape="circle">
+                    <button type="button" class="shapeBtn" data-shape="circle" data-i18n="shape.circle">
                       Circle
                     </button>
-                    <button type="button" class="shapeBtn" data-shape="square">
+                    <button type="button" class="shapeBtn" data-shape="square" data-i18n="shape.square">
                       Square
                     </button>
                   </div>
@@ -1704,23 +2369,23 @@
 
               <!-- Quick Built-in Vector Emblems -->
               <div class="badgePresetStrip">
-                <span class="chipLabel">QUICK EMBLEMS</span>
-                <button type="button" class="miniBadgeBtn active" data-emblem="none">
+                <span class="chipLabel" data-i18n="logo.quick">QUICK EMBLEMS</span>
+                <button type="button" class="miniBadgeBtn active" data-emblem="none" data-i18n="emblem.none">
                   None
                 </button>
-                <button type="button" class="miniBadgeBtn" data-emblem="github">
+                <button type="button" class="miniBadgeBtn" data-emblem="github" data-i18n="emblem.github">
                   GitHub
                 </button>
-                <button type="button" class="miniBadgeBtn" data-emblem="globe">
+                <button type="button" class="miniBadgeBtn" data-emblem="globe" data-i18n="emblem.globe">
                   Web Globe
                 </button>
-                <button type="button" class="miniBadgeBtn" data-emblem="wifi">
+                <button type="button" class="miniBadgeBtn" data-emblem="wifi" data-i18n="emblem.wifi">
                   Wi-Fi
                 </button>
-                <button type="button" class="miniBadgeBtn" data-emblem="verified">
+                <button type="button" class="miniBadgeBtn" data-emblem="verified" data-i18n="emblem.verified">
                   Verified
                 </button>
-                <button type="button" class="miniBadgeBtn" data-emblem="bolt">
+                <button type="button" class="miniBadgeBtn" data-emblem="bolt" data-i18n="emblem.bolt">
                   Volt Bolt
                 </button>
               </div>
@@ -1729,7 +2394,7 @@
             <!-- Primary Controls -->
             <div class="actionBar">
               <button class="btnPrimary" id="generateBtn" type="button">
-                <span>Generate Matrix</span>
+                <span data-i18n="action.generate">Generate Matrix</span>
                 <span class="btnIconCircle" aria-hidden="true">
                   <svg
                     width="15"
@@ -1748,10 +2413,10 @@
               </button>
 
               <div class="secondaryActions">
-                <button class="btnSecondary" id="copyBtn" type="button">
+                <button class="btnSecondary" id="copyBtn" type="button" data-i18n="action.copyPayload">
                   Copy Payload
                 </button>
-                <button class="btnGhost" id="clearBtn" type="button">
+                <button class="btnGhost" id="clearBtn" type="button" data-i18n="action.reset">
                   Reset
                 </button>
               </div>
@@ -1760,7 +2425,7 @@
         </section>
 
         <!-- Right Column: Live Optical Preview & Export -->
-        <aside class="bezelShell" aria-label="QR Code Preview and Export">
+        <aside class="bezelShell" aria-label="QR Code Preview and Export" data-i18n-aria="aria.preview">
           <div class="bezelCore">
             <div class="PreviewStageWrap">
               <div class="previewStage">
@@ -1795,7 +2460,7 @@
                     <path d="M21 12v.01" />
                     <path d="M12 21v-1" />
                   </svg>
-                  <p>Enter a URL or text on the left to render a scannable matrix.</p>
+                  <p data-i18n="preview.empty">Enter a URL or text on the left to render a scannable matrix.</p>
                 </div>
               </div>
             </div>
@@ -1803,11 +2468,11 @@
             <!-- Telemetry Readout -->
             <div class="telemetryGrid">
               <div class="telemetryItem">
-                <span class="telemetryKey">Specification</span>
+                <span class="telemetryKey" data-i18n="preview.spec">Specification</span>
                 <span class="telemetryVal" id="metaText">280×280px · ECC M</span>
               </div>
               <div class="telemetryItem">
-                <span class="telemetryKey">Scannability</span>
+                <span class="telemetryKey" data-i18n="preview.scan">Scannability</span>
                 <span class="telemetryVal good" id="scanStatus">Optimal Read</span>
               </div>
             </div>
@@ -1815,7 +2480,7 @@
             <!-- Export Actions -->
             <div class="exportRow">
               <button class="btnPrimary" id="downloadBtn" type="button" style="width: 100%">
-                <span>Download PNG</span>
+                <span data-i18n="action.download">Download PNG</span>
                 <span class="btnIconCircle" aria-hidden="true">
                   <svg
                     width="15"
@@ -1834,7 +2499,7 @@
                 </span>
               </button>
 
-              <button class="btnSecondary" id="copyImgBtn" type="button">
+              <button class="btnSecondary" id="copyImgBtn" type="button" data-i18n="action.copyImage">
                 Copy Image
               </button>
             </div>
@@ -1842,7 +2507,7 @@
             <!-- Recent History -->
             <div class="historySection">
               <div class="labelRow">
-                <span class="telemetryKey">Recent Matrices</span>
+                <span class="telemetryKey" data-i18n="preview.history">Recent Matrices</span>
               </div>
               <div class="historyList" id="historyList"></div>
             </div>
@@ -1852,13 +2517,501 @@
     </div>
 
     <footer class="footer">
-      <span>QRCODE Matrix Utility · Client-Side Rendering</span>
-      <span>Zero network payload transmission</span>
+      <span data-i18n="footer.left">GenQr · Client-Side Rendering</span>
+      <span data-i18n="footer.right">Zero network payload transmission</span>
     </footer>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script>
+      // ── Language (English / Khmer) ─────────────────────────────────────
+      const LANG_STORAGE_KEY = "genqr-lang";
+      const I18N = {
+        en: {
+          "meta.title": "GenQr — QR Code Studio",
+          "lang.label": "Language",
+          "lang.switched": "Language: English",
+          "theme.label": "Appearance",
+          "theme.system": "System",
+          "theme.light": "Light",
+          "theme.dark": "Dark",
+          "theme.switched": "Appearance: {name}",
+          "brand.sub": "ISO/IEC 18004 CALIBRATED",
+          "aria.config": "QR Code Configuration",
+          "aria.wifiConfig": "Wi-Fi QR Code Configuration",
+          "aria.preview": "QR Code Preview and Export",
+
+          "panel.title": "Create QR Code",
+          "panel.desc":
+            "Encode any URL, Wi-Fi credential, or text payload with optical contrast verification and quiet-zone margin calibration.",
+          "mode.label": "MODE",
+          "mode.url": "Website URL",
+          "mode.wifi": "Wi-Fi Access",
+          "mode.email": "Email Direct",
+          "mode.vcard": "vCard Contact",
+
+          "wifi.title": "Wi-Fi Auto-Connect Studio",
+          "wifi.emblemBtnTitle": "Embed Wi-Fi center emblem",
+          "wifi.emblemBtnAdd": "+ Wi-Fi Center Icon",
+          "wifi.emblemBtnOn": "✓ Wi-Fi Center Icon",
+          "wifi.cardBtn": "Printable Wi-Fi Card",
+          "wifi.cardBtnTitle": "Render printable Wi-Fi Sign Card with SSID and password",
+          "wifi.ssidLabel": "Network Name (SSID)",
+          "wifi.ssidPlaceholder": "e.g. Home_5G_Fiber",
+          "wifi.passLabel": "Wi-Fi Password",
+          "wifi.passPlaceholder": "Enter network password...",
+          "wifi.passPlaceholderOpen": "No password required (Open Network)",
+          "wifi.togglePassAria": "Show or hide Wi-Fi password",
+          "wifi.togglePassTitle": "Show / Hide Password",
+          "wifi.security": "Security Encryption",
+          "wifi.securityAria": "Wi-Fi security encryption",
+          "wifi.auth.wep": "WEP Legacy",
+          "wifi.auth.nopass": "Open (No Pass)",
+          "wifi.broadcast": "Broadcast & Card Display",
+          "wifi.hidden": "Hidden SSID",
+          "wifi.hiddenTitle": "Enable if router hides its SSID broadcast (H:true)",
+          "wifi.showKey": "Show Key on Card",
+          "wifi.showKeyTitle": "Print cleartext password on the exported Wi-Fi Sign Card",
+          "wifi.templates": "TEMPLATES:",
+          "wifi.tpl.fiber": "5GHz Fiber",
+          "wifi.tpl.guest": "Guest Open",
+          "wifi.tpl.lab": "Hidden Lab",
+          "wifi.escapeIdle": "RFC Special Chars Auto-Escaped",
+          "wifi.escapeActive": "Special chars escaped (\\; \\: \\,)",
+          "wifi.hint.missingSsid": "Missing SSID",
+          "wifi.hint.open": "Open · Unencrypted",
+          "wifi.hint.wpaMin": "WPA min 8 chars ({n}/8)",
+          "wifi.hint.passEmpty": "Password empty",
+          "wifi.diag.open": "Open Network",
+          "wifi.diag.wep": "WEP Legacy",
+          "wifi.diag.wpa": "WPA2/WPA3 Security",
+          "wifi.diag.hidden": " · Hidden SSID",
+          "wifi.diag.ready": " · iOS & Android Camera Ready",
+
+          "payload.label": "Payload (URL or text)",
+          "payload.labelWifi": "Encoded Wi-Fi Payload (ISO / ZXing Format)",
+          "payload.placeholder": "https://example.com or text payload...",
+          "payload.hint":
+            "Updates live as you type, or press <strong>Enter</strong> to regenerate immediately.",
+          "payload.hintWifi":
+            "Auto-generated from Wi-Fi Studio above, or edit raw <code>WIFI:T:WPA;S:...;;</code> string directly.",
+          "common.chars": "{n} chars",
+
+          "spec.size": "Resolution (px)",
+          "spec.ecc": "Error Recovery",
+          "spec.eccL": "Level L (7%)",
+          "spec.eccM": "Level M (15%)",
+          "spec.eccQ": "Level Q (25%)",
+          "spec.eccH": "Level H (30% Max)",
+          "spec.margin": "Quiet Zone (modules)",
+
+          "style.label": "Matrix Style & Eye Geometry",
+          "style.deck": "STYLE DECK",
+          "style.summaryFlowcode": "Circular Flowcode · Medallion",
+          "style.summary": "{module} · {eye} Eyes",
+          "style.custom": "Custom",
+          "style.brandLabel": "Center Brand Lockup",
+          "style.brandPlaceholder": "Optional, e.g. your brand",
+          "style.rimLabel": "Curved Bottom Arc Text",
+          "style.rimPlaceholder": "e.g. PRIVACY.FLOWCODE.COM",
+          "style.eyeTagLabel": "Corner Eye Tag",
+          "style.eyeTagPlaceholder": "e.g. FLOWCODE",
+          "style.modulePattern": "Data Module Pattern",
+          "style.modulePatternAria": "Data module pattern",
+          "style.eyeRing": "Corner Eye Ring",
+          "style.eyeRingAria": "Corner eye outer frame",
+          "style.eyeCore": "Corner Eye Core",
+          "style.eyeCoreAria": "Corner eye center shape",
+          "preset.sofi-flowcode": "SoFi Flowcode (Circle)",
+          "preset.liquid-pro": "Liquid Squircle",
+          "preset.cyber-dots": "Cyber Dots",
+          "preset.diamond-luxe": "Diamond Luxe",
+          "preset.leaf-organic": "Organic Leaf",
+          "preset.classic-iso": "Classic ISO",
+          "module.square": "Sharp",
+          "module.rounded": "Rounded",
+          "module.dots": "Dots",
+          "module.liquid": "Liquid",
+          "module.diamond": "Diamond",
+          "module.classy": "Leaf",
+          "eye.square": "Sharp",
+          "eye.squircle": "Squircle",
+          "eye.circle": "Circle",
+          "eye.leaf": "Leaf",
+          "eye.diamond": "Diamond",
+
+          "color.label": "Optical Contrast & Gradient Shader",
+          "color.contrast": "Contrast {ratio}:1",
+          "color.shaderAria": "Color shader mode",
+          "color.darkAria": "Primary foreground color",
+          "color.accentAria": "Gradient or eye accent color",
+          "color.lightAria": "Background color",
+          "color.dark": "Modules / Ink",
+          "color.accent": "Accent / Rim",
+          "color.light": "Disc / Base",
+          "shader.solid": "Solid Ink",
+          "shader.linear": "Linear Grad",
+          "shader.radial": "Radial Glow",
+          "shader.accent-eyes": "Two-Tone Eyes",
+          "palette.ocean": "SoFi Ocean",
+          "palette.cobalt": "Cobalt Ink",
+          "palette.volt": "Acid Volt",
+          "palette.emerald": "Emerald Duotone",
+          "palette.crimson": "Crimson Pulse",
+          "palette.night": "Night Matrix",
+
+          "logo.label": "Center Logo Emblem",
+          "logo.uploadAria": "Upload center logo image",
+          "logo.idleName": "Upload or drop logo",
+          "logo.idleSub": "PNG, SVG, JPG, WebP",
+          "logo.idleStatus": "Optional · Auto-ECC H",
+          "logo.statusBoosted": "Active · ECC boosted to H (30%)",
+          "logo.statusFile": "Active · Center emblem locked",
+          "logo.statusEmblem": "Active · Vector emblem locked",
+          "logo.fileSub": "{w}×{h}px · Ready",
+          "logo.emblemName": "Emblem: {name}",
+          "logo.emblemSub": "Vector SVG · Ready",
+          "logo.alt": "Uploaded logo",
+          "logo.remove": "Remove",
+          "logo.removeTitle": "Remove center logo",
+          "logo.scale": "Scale",
+          "logo.scaleAria": "Logo scale percentage",
+          "logo.shapeAria": "Logo frame shape",
+          "logo.quick": "QUICK EMBLEMS",
+          "shape.squircle": "Squircle",
+          "shape.circle": "Circle",
+          "shape.square": "Square",
+          "emblem.none": "None",
+          "emblem.github": "GitHub",
+          "emblem.globe": "Web Globe",
+          "emblem.wifi": "Wi-Fi",
+          "emblem.verified": "Verified",
+          "emblem.bolt": "Volt Bolt",
+
+          "action.generate": "Generate Matrix",
+          "action.copyPayload": "Copy Payload",
+          "action.reset": "Reset",
+          "action.download": "Download PNG",
+          "action.copyImage": "Copy Image",
+
+          "preview.empty": "Enter a URL or text on the left to render a scannable matrix.",
+          "preview.spec": "Specification",
+          "preview.scan": "Scannability",
+          "preview.history": "Recent Matrices",
+          "preview.awaiting": "Awaiting payload",
+          "preview.enterSsid": "Enter Wi-Fi SSID",
+          "preview.tagLogo": " · LOGO",
+          "preview.tagWifi": " · WIFI",
+          "preview.tagWifiCard": " · WIFI CARD",
+
+          "status.ready": "Ready",
+          "status.wifiReady": "Wi-Fi Ready",
+          "status.standby": "Standby",
+          "status.calibrating": "Calibrating…",
+          "scan.optimal": "Optimal Read",
+          "scan.lowContrast": "Low Contrast Risk",
+          "scan.inverted": "Inverted Polarity",
+
+          "err.capacity": "Payload exceeds maximum capacity for this error recovery level.",
+          "err.emptyWifi": "Enter a Network Name (SSID) to generate a Wi-Fi QR code.",
+          "err.empty": "Enter a URL or text payload to generate a QR code.",
+
+          "toast.wifiCardExported": "Wi-Fi Card PNG exported",
+          "toast.pngExported": "PNG exported",
+          "toast.imageCopyUnsupported": "Image copy unsupported in this browser",
+          "toast.imageCopied": "Matrix image copied to clipboard",
+          "toast.clipboardDenied": "Clipboard permission denied",
+          "toast.payloadCopied": "Payload copied to clipboard",
+          "toast.copyBlocked": "Copy blocked by browser",
+          "toast.invalidImage": "Please select a valid image file",
+          "toast.logoEmbedded": "Center logo embedded",
+          "toast.style": "Style: {name}",
+          "toast.wifiStudio": "Wi-Fi Auto-Connect Studio active",
+          "toast.wifiCardOn": "Printable Wi-Fi Sign Card enabled",
+          "toast.wifiCardOff": "Standard QR matrix view",
+          "toast.wifiEmblemOff": "Wi-Fi center emblem removed",
+          "toast.wifiEmblemOn": "Wi-Fi center emblem embedded",
+          "toast.wifiTemplate": "Loaded Wi-Fi template: {ssid}",
+          "toast.calibrated": "Matrix calibrated",
+
+          "card.title": "WI-FI ACCESS",
+          "card.subtitle": "SCAN QR WITH CAMERA TO CONNECT",
+          "card.open": "OPEN",
+          "card.network": "NETWORK (SSID)",
+          "card.networkHidden": "NETWORK (HIDDEN)",
+          "card.password": "PASSWORD",
+          "card.noPassword": "Open (No Password)",
+          "card.defaultSsid": "Wi-Fi Network",
+
+          "footer.left": "GenQr · Client-Side Rendering",
+          "footer.right": "Zero network payload transmission",
+        },
+        km: {
+          "meta.title": "GenQr — ស្ទូឌីយោបង្កើតកូដ QR",
+          "lang.label": "ភាសា",
+          "lang.switched": "ភាសា៖ ខ្មែរ",
+          "theme.label": "រូបរាង",
+          "theme.system": "តាមប្រព័ន្ធ",
+          "theme.light": "ភ្លឺ",
+          "theme.dark": "ងងឹត",
+          "theme.switched": "រូបរាង៖ {name}",
+          "brand.sub": "ស្តង់ដារ ISO/IEC 18004",
+          "aria.config": "ការកំណត់កូដ QR",
+          "aria.wifiConfig": "ការកំណត់កូដ QR សម្រាប់ Wi-Fi",
+          "aria.preview": "មើលជាមុន និងនាំចេញកូដ QR",
+
+          "panel.title": "បង្កើតកូដ QR",
+          "panel.desc":
+            "បម្លែងតំណភ្ជាប់ (URL) ព័ត៌មាន Wi-Fi ឬអត្ថបទណាមួយ ទៅជាកូដ QR ជាមួយការពិនិត្យភាពផ្ទុយពណ៌ និងការកំណត់គែមទំនេរ។",
+          "mode.label": "ប្រភេទ",
+          "mode.url": "គេហទំព័រ",
+          "mode.wifi": "ភ្ជាប់ Wi-Fi",
+          "mode.email": "អ៊ីមែល",
+          "mode.vcard": "នាមប័ណ្ណ vCard",
+
+          "wifi.title": "ស្ទូឌីយោភ្ជាប់ Wi-Fi ស្វ័យប្រវត្តិ",
+          "wifi.emblemBtnTitle": "ដាក់រូបសញ្ញា Wi-Fi នៅកណ្តាល",
+          "wifi.emblemBtnAdd": "+ រូប Wi-Fi កណ្តាល",
+          "wifi.emblemBtnOn": "✓ រូប Wi-Fi កណ្តាល",
+          "wifi.cardBtn": "កាត Wi-Fi សម្រាប់បោះពុម្ព",
+          "wifi.cardBtnTitle": "បង្ហាញជាកាត Wi-Fi សម្រាប់បោះពុម្ព មានឈ្មោះបណ្តាញ និងពាក្យសម្ងាត់",
+          "wifi.ssidLabel": "ឈ្មោះបណ្តាញ (SSID)",
+          "wifi.ssidPlaceholder": "ឧ. Home_5G_Fiber",
+          "wifi.passLabel": "ពាក្យសម្ងាត់ Wi-Fi",
+          "wifi.passPlaceholder": "បញ្ចូលពាក្យសម្ងាត់បណ្តាញ...",
+          "wifi.passPlaceholderOpen": "មិនត្រូវការពាក្យសម្ងាត់ (បណ្តាញបើកចំហ)",
+          "wifi.togglePassAria": "បង្ហាញ ឬលាក់ពាក្យសម្ងាត់ Wi-Fi",
+          "wifi.togglePassTitle": "បង្ហាញ / លាក់ពាក្យសម្ងាត់",
+          "wifi.security": "ការអ៊ិនគ្រីបសុវត្ថិភាព",
+          "wifi.securityAria": "ការអ៊ិនគ្រីបសុវត្ថិភាព Wi-Fi",
+          "wifi.auth.wep": "WEP (ចាស់)",
+          "wifi.auth.nopass": "បើកចំហ (គ្មានសម្ងាត់)",
+          "wifi.broadcast": "ការផ្សាយ និងការបង្ហាញលើកាត",
+          "wifi.hidden": "លាក់ SSID",
+          "wifi.hiddenTitle": "បើក ប្រសិនបើរ៉ោតទ័រលាក់ឈ្មោះបណ្តាញ (H:true)",
+          "wifi.showKey": "បង្ហាញពាក្យសម្ងាត់លើកាត",
+          "wifi.showKeyTitle": "បោះពុម្ពពាក្យសម្ងាត់ជាអក្សរធម្មតា លើកាត Wi-Fi ដែលនាំចេញ",
+          "wifi.templates": "គំរូ៖",
+          "wifi.tpl.fiber": "Fiber 5GHz",
+          "wifi.tpl.guest": "ភ្ញៀវ (បើកចំហ)",
+          "wifi.tpl.lab": "បណ្តាញលាក់",
+          "wifi.escapeIdle": "តួអក្សរពិសេសត្រូវបានការពារដោយស្វ័យប្រវត្តិ",
+          "wifi.escapeActive": "បានការពារតួអក្សរពិសេស (\\; \\: \\,)",
+          "wifi.hint.missingSsid": "ខ្វះ SSID",
+          "wifi.hint.open": "បើកចំហ · គ្មានការអ៊ិនគ្រីប",
+          "wifi.hint.wpaMin": "WPA យ៉ាងតិច 8 តួ ({n}/8)",
+          "wifi.hint.passEmpty": "មិនទាន់មានពាក្យសម្ងាត់",
+          "wifi.diag.open": "បណ្តាញបើកចំហ",
+          "wifi.diag.wep": "WEP (ចាស់)",
+          "wifi.diag.wpa": "សុវត្ថិភាព WPA2/WPA3",
+          "wifi.diag.hidden": " · SSID លាក់",
+          "wifi.diag.ready": " · កាមេរ៉ា iOS និង Android ស្កេនបាន",
+
+          "payload.label": "ខ្លឹមសារ (URL ឬអត្ថបទ)",
+          "payload.labelWifi": "ខ្លឹមសារ Wi-Fi ដែលបានបម្លែង (ទម្រង់ ISO / ZXing)",
+          "payload.placeholder": "https://example.com ឬអត្ថបទ...",
+          "payload.hint":
+            "ធ្វើបច្ចុប្បន្នភាពភ្លាមៗពេលអ្នកវាយ ឬចុច <strong>Enter</strong> ដើម្បីបង្កើតឡើងវិញភ្លាម។",
+          "payload.hintWifi":
+            "បង្កើតដោយស្វ័យប្រវត្តិពីស្ទូឌីយោ Wi-Fi ខាងលើ ឬកែខ្សែអក្សរ <code>WIFI:T:WPA;S:...;;</code> ដោយផ្ទាល់។",
+          "common.chars": "{n} តួអក្សរ",
+
+          "spec.size": "ទំហំ (px)",
+          "spec.ecc": "កម្រិតស្តារកំហុស",
+          "spec.eccL": "កម្រិត L (7%)",
+          "spec.eccM": "កម្រិត M (15%)",
+          "spec.eccQ": "កម្រិត Q (25%)",
+          "spec.eccH": "កម្រិត H (30% អតិបរមា)",
+          "spec.margin": "គែមទំនេរ (ម៉ូឌុល)",
+
+          "style.label": "រចនាប័ទ្មកូដ និងរាងភ្នែក",
+          "style.deck": "រចនាប័ទ្មស្រេច",
+          "style.summaryFlowcode": "Flowcode រាងមូល · មេដាយ",
+          "style.summary": "{module} · ភ្នែក{eye}",
+          "style.custom": "ផ្ទាល់ខ្លួន",
+          "style.brandLabel": "ស្លាកយីហោកណ្តាល",
+          "style.brandPlaceholder": "ឧ. យីហោរបស់អ្នក",
+          "style.rimLabel": "អក្សរកោងខាងក្រោម",
+          "style.rimPlaceholder": "ឧ. PRIVACY.FLOWCODE.COM",
+          "style.eyeTagLabel": "ស្លាកភ្នែកជ្រុង",
+          "style.eyeTagPlaceholder": "ឧ. FLOWCODE",
+          "style.modulePattern": "លំនាំម៉ូឌុលទិន្នន័យ",
+          "style.modulePatternAria": "លំនាំម៉ូឌុលទិន្នន័យ",
+          "style.eyeRing": "ស៊ុមភ្នែកជ្រុង",
+          "style.eyeRingAria": "ស៊ុមខាងក្រៅនៃភ្នែកជ្រុង",
+          "style.eyeCore": "ស្នូលភ្នែកជ្រុង",
+          "style.eyeCoreAria": "រាងស្នូលនៃភ្នែកជ្រុង",
+          "preset.sofi-flowcode": "SoFi Flowcode (រង្វង់)",
+          "preset.liquid-pro": "ការ៉េមូលរលូន",
+          "preset.cyber-dots": "ចំណុចស៊ីប័រ",
+          "preset.diamond-luxe": "ពេជ្រប្រណីត",
+          "preset.leaf-organic": "ស្លឹកធម្មជាតិ",
+          "preset.classic-iso": "ISO បុរាណ",
+          "module.square": "ជ្រុងមុត",
+          "module.rounded": "ជ្រុងមូល",
+          "module.dots": "ចំណុច",
+          "module.liquid": "រលូន",
+          "module.diamond": "ពេជ្រ",
+          "module.classy": "ស្លឹក",
+          "eye.square": "ជ្រុងមុត",
+          "eye.squircle": "ការ៉េមូល",
+          "eye.circle": "រង្វង់",
+          "eye.leaf": "ស្លឹក",
+          "eye.diamond": "ពេជ្រ",
+
+          "color.label": "ភាពផ្ទុយពណ៌ និងពណ៌ជម្រាល",
+          "color.contrast": "ភាពផ្ទុយ {ratio}:1",
+          "color.shaderAria": "របៀបលាបពណ៌",
+          "color.darkAria": "ពណ៌ចម្បង",
+          "color.accentAria": "ពណ៌ជម្រាល ឬពណ៌ភ្នែក",
+          "color.lightAria": "ពណ៌ផ្ទៃខាងក្រោយ",
+          "color.dark": "ពណ៌ម៉ូឌុល",
+          "color.accent": "ពណ៌បន្ថែម / គែម",
+          "color.light": "ផ្ទៃខាងក្រោយ",
+          "shader.solid": "ពណ៌តែមួយ",
+          "shader.linear": "ជម្រាលត្រង់",
+          "shader.radial": "ជម្រាលរង្វង់",
+          "shader.accent-eyes": "ភ្នែកពីរពណ៌",
+          "palette.ocean": "មហាសមុទ្រ SoFi",
+          "palette.cobalt": "ខៀវកូបាល់",
+          "palette.volt": "លឿងភ្លឺ",
+          "palette.emerald": "មរកតពីរពណ៌",
+          "palette.crimson": "ក្រហមឆ្អៅ",
+          "palette.night": "រាត្រីងងឹត",
+
+          "logo.label": "ឡូហ្គោកណ្តាល",
+          "logo.uploadAria": "បញ្ចូលរូបឡូហ្គោកណ្តាល",
+          "logo.idleName": "បញ្ចូល ឬទម្លាក់ឡូហ្គោ",
+          "logo.idleSub": "PNG, SVG, JPG, WebP",
+          "logo.idleStatus": "ស្រេចចិត្ត · ECC H ស្វ័យប្រវត្តិ",
+          "logo.statusBoosted": "សកម្ម · បានបង្កើន ECC ដល់ H (30%)",
+          "logo.statusFile": "សកម្ម · បានដាក់ឡូហ្គោកណ្តាល",
+          "logo.statusEmblem": "សកម្ម · បានដាក់រូបសញ្ញាវ៉ិចទ័រ",
+          "logo.fileSub": "{w}×{h}px · រួចរាល់",
+          "logo.emblemName": "រូបសញ្ញា៖ {name}",
+          "logo.emblemSub": "វ៉ិចទ័រ SVG · រួចរាល់",
+          "logo.alt": "ឡូហ្គោដែលបានបញ្ចូល",
+          "logo.remove": "ដកចេញ",
+          "logo.removeTitle": "ដកឡូហ្គោកណ្តាលចេញ",
+          "logo.scale": "ទំហំ",
+          "logo.scaleAria": "ភាគរយទំហំឡូហ្គោ",
+          "logo.shapeAria": "រាងស៊ុមឡូហ្គោ",
+          "logo.quick": "រូបសញ្ញារហ័ស",
+          "shape.squircle": "ការ៉េមូល",
+          "shape.circle": "រង្វង់",
+          "shape.square": "ការ៉េ",
+          "emblem.none": "គ្មាន",
+          "emblem.github": "GitHub",
+          "emblem.globe": "គេហទំព័រ",
+          "emblem.wifi": "Wi-Fi",
+          "emblem.verified": "បានផ្ទៀងផ្ទាត់",
+          "emblem.bolt": "រន្ទះ",
+
+          "action.generate": "បង្កើតកូដ QR",
+          "action.copyPayload": "ចម្លងខ្លឹមសារ",
+          "action.reset": "កំណត់ឡើងវិញ",
+          "action.download": "ទាញយក PNG",
+          "action.copyImage": "ចម្លងរូបភាព",
+
+          "preview.empty": "បញ្ចូល URL ឬអត្ថបទនៅខាងឆ្វេង ដើម្បីបង្កើតកូដ QR ដែលអាចស្កេនបាន។",
+          "preview.spec": "លក្ខណៈបច្ចេកទេស",
+          "preview.scan": "ភាពអាចស្កេនបាន",
+          "preview.history": "កូដ QR ថ្មីៗ",
+          "preview.awaiting": "កំពុងរង់ចាំខ្លឹមសារ",
+          "preview.enterSsid": "បញ្ចូល SSID របស់ Wi-Fi",
+          "preview.tagLogo": " · ឡូហ្គោ",
+          "preview.tagWifi": " · WIFI",
+          "preview.tagWifiCard": " · កាត WIFI",
+
+          "status.ready": "រួចរាល់",
+          "status.wifiReady": "Wi-Fi រួចរាល់",
+          "status.standby": "រង់ចាំ",
+          "status.calibrating": "កំពុងបង្កើត…",
+          "scan.optimal": "ស្កេនបានល្អ",
+          "scan.lowContrast": "ភាពផ្ទុយពណ៌ទាប",
+          "scan.inverted": "ពណ៌បញ្ច្រាស",
+
+          "err.capacity": "ខ្លឹមសារវែងពេកសម្រាប់កម្រិតស្តារកំហុសនេះ។",
+          "err.emptyWifi": "សូមបញ្ចូលឈ្មោះបណ្តាញ (SSID) ដើម្បីបង្កើតកូដ QR សម្រាប់ Wi-Fi។",
+          "err.empty": "សូមបញ្ចូល URL ឬអត្ថបទ ដើម្បីបង្កើតកូដ QR។",
+
+          "toast.wifiCardExported": "បាននាំចេញកាត Wi-Fi ជា PNG",
+          "toast.pngExported": "បាននាំចេញ PNG",
+          "toast.imageCopyUnsupported": "កម្មវិធីរុករកនេះមិនគាំទ្រការចម្លងរូបភាពទេ",
+          "toast.imageCopied": "បានចម្លងរូបភាពកូដ QR",
+          "toast.clipboardDenied": "មិនមានសិទ្ធិប្រើក្ដារតម្បៀតខ្ទាស់",
+          "toast.payloadCopied": "បានចម្លងខ្លឹមសារ",
+          "toast.copyBlocked": "កម្មវិធីរុករកបានរារាំងការចម្លង",
+          "toast.invalidImage": "សូមជ្រើសរើសឯកសាររូបភាពដែលត្រឹមត្រូវ",
+          "toast.logoEmbedded": "បានដាក់ឡូហ្គោកណ្តាល",
+          "toast.style": "រចនាប័ទ្ម៖ {name}",
+          "toast.wifiStudio": "បានបើកស្ទូឌីយោ Wi-Fi",
+          "toast.wifiCardOn": "បានបើកកាត Wi-Fi សម្រាប់បោះពុម្ព",
+          "toast.wifiCardOff": "បង្ហាញកូដ QR ធម្មតា",
+          "toast.wifiEmblemOff": "បានដករូប Wi-Fi កណ្តាលចេញ",
+          "toast.wifiEmblemOn": "បានដាក់រូប Wi-Fi កណ្តាល",
+          "toast.wifiTemplate": "បានផ្ទុកគំរូ Wi-Fi៖ {ssid}",
+          "toast.calibrated": "បានបង្កើតកូដ QR",
+
+          "card.title": "ភ្ជាប់ WI-FI",
+          "card.subtitle": "ស្កេន QR ដោយកាមេរ៉ា ដើម្បីភ្ជាប់",
+          "card.open": "បើកចំហ",
+          "card.network": "ឈ្មោះបណ្តាញ",
+          "card.networkHidden": "បណ្តាញ (លាក់)",
+          "card.password": "ពាក្យសម្ងាត់",
+          "card.noPassword": "គ្មានពាក្យសម្ងាត់",
+          "card.defaultSsid": "បណ្តាញ Wi-Fi",
+
+          "footer.left": "GenQr · បង្កើតនៅលើឧបករណ៍របស់អ្នក",
+          "footer.right": "មិនបញ្ជូនទិន្នន័យតាមបណ្តាញឡើយ",
+        },
+      };
+
+      let currentLang = "en";
+
+      // Translate a key; "{name}" placeholders are filled from vars. Falls back to English.
+      function t(key, vars) {
+        const table = I18N[currentLang] || I18N.en;
+        let str = key in table ? table[key] : key in I18N.en ? I18N.en[key] : key;
+        if (vars) {
+          str = str.replace(/\{(\w+)\}/g, (m, name) => (name in vars ? String(vars[name]) : m));
+        }
+        return str;
+      }
+
+      function detectInitialLanguage() {
+        const fromUrl = new URLSearchParams(window.location.search).get("lang");
+        if (fromUrl && I18N[fromUrl]) return fromUrl;
+        try {
+          const saved = localStorage.getItem(LANG_STORAGE_KEY);
+          if (saved && I18N[saved]) return saved;
+        } catch {}
+        const browserLangs = navigator.languages || [navigator.language || ""];
+        return browserLangs.some((l) => /^km\b/i.test(l)) ? "km" : "en";
+      }
+
+      // Split text into drawable clusters, keeping Khmer subscript consonants
+      // (COENG U+17D2 + consonant) attached so they render correctly on canvas.
+      function splitGlyphClusters(text) {
+        let parts;
+        if (typeof Intl !== "undefined" && Intl.Segmenter) {
+          const seg = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+          parts = Array.from(seg.segment(text), (s) => s.segment);
+        } else {
+          parts = Array.from(text);
+        }
+        const out = [];
+        for (const p of parts) {
+          const prev = out[out.length - 1];
+          if (prev && (prev.endsWith("្") || /^[឴-៓៝]/.test(p))) {
+            out[out.length - 1] = prev + p;
+          } else {
+            out.push(p);
+          }
+        }
+        return out;
+      }
+
       const payloadEl = document.getElementById("payload");
       const sizeEl = document.getElementById("size");
       const eccEl = document.getElementById("ecc");
@@ -1906,8 +3059,35 @@
       const eyeTagTextEl = document.getElementById("eyeTagText");
       const flowcodeTextControlsEl = document.getElementById("flowcodeTextControls");
 
+      // Wi-Fi Studio Elements & State
+      const wifiStudioPanelEl = document.getElementById("wifiStudioPanel");
+      const wifiSsidEl = document.getElementById("wifiSsid");
+      const wifiPassEl = document.getElementById("wifiPass");
+      const wifiSsidHintEl = document.getElementById("wifiSsidHint");
+      const wifiPassHintEl = document.getElementById("wifiPassHint");
+      const toggleWifiPassBtn = document.getElementById("toggleWifiPassBtn");
+      const eyeIconOpenEl = document.getElementById("eyeIconOpen");
+      const eyeIconClosedEl = document.getElementById("eyeIconClosed");
+      const wifiHiddenBtn = document.getElementById("wifiHiddenBtn");
+      const wifiShowCardPassBtn = document.getElementById("wifiShowCardPassBtn");
+      const wifiCardModeBtn = document.getElementById("wifiCardModeBtn");
+      const wifiEmblemQuickBtn = document.getElementById("wifiEmblemQuickBtn");
+      const wifiStatusDiagEl = document.getElementById("wifiStatusDiag");
+      const wifiEscapeStatusEl = document.getElementById("wifiEscapeStatus");
+      const payloadLabelEl = document.getElementById("payloadLabel");
+      const payloadHintEl = document.getElementById("payloadHint");
+
+      let isWifiMode = false;
+      let wifiAuth = "WPA";
+      let wifiHidden = false;
+      let wifiCardMode = true;
+      let wifiShowCardPass = true;
+      let syncingFromWifiBuilder = false;
+
       let activeLogoImage = null;
       let activeLogoShape = "squircle";
+      // What the logo panel is describing: { kind: "none" | "file" | "emblem", ... }
+      let logoMeta = { kind: "none" };
 
       // Matrix Style State (Default: Circular SoFi Flowcode Medallion)
       let activeFrameMode = "flowcode";
@@ -1917,6 +3097,192 @@
       let activeShader = "solid";
 
       const defaultThumbSvg = logoThumbEl.innerHTML;
+
+      // ZXing / IEEE 802.11 Wi-Fi QR Code Escaping & Parsing Helpers
+      function escapeWifiField(str) {
+        if (!str) return "";
+        return String(str).replace(/([\\;,:""])/g, "\\$1");
+      }
+
+      function unescapeWifiField(str) {
+        if (!str) return "";
+        return String(str).replace(/\\([\\;,:""])/g, "$1");
+      }
+
+      function buildWifiPayloadString() {
+        const rawSsid = wifiSsidEl ? wifiSsidEl.value : "";
+        const rawPass = wifiPassEl ? wifiPassEl.value : "";
+        const ssid = escapeWifiField(rawSsid);
+        const pass = escapeWifiField(rawPass);
+
+        const hasSpecial = /[\\;,:""]/.test(rawSsid + (wifiAuth !== "nopass" ? rawPass : ""));
+        if (wifiEscapeStatusEl) {
+          wifiEscapeStatusEl.textContent = hasSpecial
+            ? t("wifi.escapeActive")
+            : t("wifi.escapeIdle");
+          wifiEscapeStatusEl.style.color = hasSpecial ? "var(--accent)" : "";
+        }
+
+        // Update Wi-Fi diagnostic hints
+        if (wifiSsidHintEl) {
+          if (!rawSsid.trim()) {
+            wifiSsidHintEl.textContent = t("wifi.hint.missingSsid");
+            wifiSsidHintEl.style.color = "var(--danger)";
+          } else {
+            wifiSsidHintEl.textContent = t("common.chars", { n: rawSsid.length });
+            wifiSsidHintEl.style.color = "";
+          }
+        }
+
+        if (wifiPassHintEl) {
+          if (wifiAuth === "nopass") {
+            wifiPassHintEl.textContent = t("wifi.hint.open");
+            wifiPassHintEl.style.color = "var(--warn)";
+          } else if (wifiAuth === "WPA" && rawPass.length > 0 && rawPass.length < 8) {
+            wifiPassHintEl.textContent = t("wifi.hint.wpaMin", { n: rawPass.length });
+            wifiPassHintEl.style.color = "var(--warn)";
+          } else if (rawPass.length === 0) {
+            wifiPassHintEl.textContent = t("wifi.hint.passEmpty");
+            wifiPassHintEl.style.color = "var(--warn)";
+          } else {
+            wifiPassHintEl.textContent = `${wifiAuth === "WPA" ? "WPA2/3" : "WEP"} · ${t("common.chars", { n: rawPass.length })}`;
+            wifiPassHintEl.style.color = "var(--accent)";
+          }
+        }
+
+        if (wifiStatusDiagEl) {
+          const secLabel =
+            wifiAuth === "nopass"
+              ? t("wifi.diag.open")
+              : wifiAuth === "WEP"
+              ? t("wifi.diag.wep")
+              : t("wifi.diag.wpa");
+          wifiStatusDiagEl.textContent = `${secLabel}${wifiHidden ? t("wifi.diag.hidden") : ""}${t("wifi.diag.ready")}`;
+        }
+
+        if (!rawSsid.trim()) {
+          return "";
+        }
+
+        let parts = `WIFI:T:${wifiAuth};S:${ssid};`;
+        if (wifiAuth !== "nopass" && pass) {
+          parts += `P:${pass};`;
+        }
+        if (wifiHidden) {
+          parts += `H:true;`;
+        }
+        return parts + ";";
+      }
+
+      // Parse an existing WIFI:... string back into the Wi-Fi Studio controls
+      function parseWifiPayloadToControls(payloadStr) {
+        if (!payloadStr || !/^WIFI:/i.test(payloadStr.trim())) return false;
+        const body = payloadStr.trim().replace(/^WIFI:/i, "");
+
+        // Tokenize key:value; pairs while respecting backslash-escaped characters
+        const tokens = [];
+        let cur = "";
+        for (let i = 0; i < body.length; i++) {
+          const ch = body[i];
+          if (ch === "\\" && i + 1 < body.length) {
+            cur += ch + body[i + 1];
+            i++;
+          } else if (ch === ";") {
+            if (cur.length > 0) tokens.push(cur);
+            cur = "";
+          } else {
+            cur += ch;
+          }
+        }
+
+        let parsedAuth = "WPA";
+        let parsedSsid = "";
+        let parsedPass = "";
+        let parsedHidden = false;
+
+        tokens.forEach((tok) => {
+          const colonIdx = tok.indexOf(":");
+          if (colonIdx === -1) return;
+          const k = tok.slice(0, colonIdx).toUpperCase();
+          const v = unescapeWifiField(tok.slice(colonIdx + 1));
+          if (k === "T") {
+            const up = v.toUpperCase();
+            if (up === "NOPASS" || up === "NONE" || up === "") parsedAuth = "nopass";
+            else if (up === "WEP") parsedAuth = "WEP";
+            else parsedAuth = "WPA";
+          } else if (k === "S") {
+            parsedSsid = v;
+          } else if (k === "P") {
+            parsedPass = v;
+          } else if (k === "H") {
+            parsedHidden = v.toLowerCase() === "true" || v === "1";
+          }
+        });
+
+        wifiAuth = parsedAuth;
+        wifiHidden = parsedHidden;
+        if (wifiSsidEl) wifiSsidEl.value = parsedSsid;
+        if (wifiPassEl) wifiPassEl.value = parsedAuth === "nopass" ? "" : parsedPass;
+        syncWifiControlsUI();
+        return true;
+      }
+
+      function syncWifiControlsUI() {
+        if (!wifiStudioPanelEl) return;
+        wifiStudioPanelEl.classList.toggle("active", isWifiMode);
+
+        // Update Auth pills
+        document.querySelectorAll("[data-wifi-auth]").forEach((btn) => {
+          btn.classList.toggle("active", btn.getAttribute("data-wifi-auth") === wifiAuth);
+        });
+
+        // Disable password field when Open (nopass) is selected
+        if (wifiPassEl) {
+          const isNoPass = wifiAuth === "nopass";
+          wifiPassEl.disabled = isNoPass;
+          wifiPassEl.placeholder = isNoPass
+            ? t("wifi.passPlaceholderOpen")
+            : t("wifi.passPlaceholder");
+          if (toggleWifiPassBtn) toggleWifiPassBtn.disabled = isNoPass;
+        }
+
+        // Hidden SSID pill
+        if (wifiHiddenBtn) {
+          wifiHiddenBtn.classList.toggle("active", wifiHidden);
+          wifiHiddenBtn.setAttribute("aria-pressed", String(wifiHidden));
+        }
+
+        // Show Key on Card pill
+        if (wifiShowCardPassBtn) {
+          wifiShowCardPassBtn.classList.toggle("active", wifiShowCardPass);
+          wifiShowCardPassBtn.setAttribute("aria-pressed", String(wifiShowCardPass));
+        }
+
+        // Printable Wi-Fi Card button
+        if (wifiCardModeBtn) {
+          wifiCardModeBtn.classList.toggle("active", wifiCardMode);
+        }
+
+        // Payload label context
+        if (payloadLabelEl && payloadHintEl) {
+          if (isWifiMode) {
+            payloadLabelEl.textContent = t("payload.labelWifi");
+            payloadHintEl.innerHTML = t("payload.hintWifi");
+          } else {
+            payloadLabelEl.textContent = t("payload.label");
+            payloadHintEl.innerHTML = t("payload.hint");
+          }
+        }
+      }
+
+      function syncWifiToPayload(recordHistory = false) {
+        if (!isWifiMode) return;
+        syncingFromWifiBuilder = true;
+        const formatted = buildWifiPayloadString();
+        payloadEl.value = formatted;
+        generateQRCode(recordHistory);
+        syncingFromWifiBuilder = false;
+      }
 
       // Built-in Vector Emblem SVG Generators
       const builtInEmblems = {
@@ -1928,6 +3294,30 @@
       };
 
       const recentPayloads = ["https://github.com"];
+
+      // Write the logo panel texts and Wi-Fi emblem button from logoMeta in the current language
+      function renderLogoMeta() {
+        if (logoMeta.kind === "file") {
+          logoFileNameEl.textContent = logoMeta.fileName;
+          logoFileSubEl.textContent = t("logo.fileSub", { w: logoMeta.w, h: logoMeta.h });
+          logoStatusHintEl.textContent = logoMeta.eccBoosted ? t("logo.statusBoosted") : t("logo.statusFile");
+        } else if (logoMeta.kind === "emblem") {
+          logoFileNameEl.textContent = t("logo.emblemName", { name: t(`emblem.${logoMeta.key}`) });
+          logoFileSubEl.textContent = t("logo.emblemSub");
+          logoStatusHintEl.textContent = logoMeta.eccBoosted ? t("logo.statusBoosted") : t("logo.statusEmblem");
+        } else {
+          logoFileNameEl.textContent = t("logo.idleName");
+          logoFileSubEl.textContent = t("logo.idleSub");
+          logoStatusHintEl.textContent = t("logo.idleStatus");
+        }
+        const thumbImg = logoThumbEl.querySelector("img");
+        if (thumbImg) thumbImg.alt = t("logo.alt");
+        if (wifiEmblemQuickBtn) {
+          wifiEmblemQuickBtn.textContent = wifiEmblemQuickBtn.classList.contains("active")
+            ? t("wifi.emblemBtnOn")
+            : t("wifi.emblemBtnAdd");
+        }
+      }
 
       function showToast(msg) {
         toastEl.textContent = msg;
@@ -1992,39 +3382,30 @@
         lightHexEl.textContent = light;
 
         const { ratio, inverted } = evaluateContrast(dark, light);
-        contrastBadgeEl.textContent = `Contrast ${ratio}:1`;
+        contrastBadgeEl.textContent = t("color.contrast", { ratio });
 
-        const modNames = {
-          square: "Sharp",
-          rounded: "Rounded",
-          dots: "Dots",
-          liquid: "Liquid",
-          diamond: "Diamond",
-          classy: "Leaf",
-        };
-        const eyeNames = {
-          square: "Sharp",
-          squircle: "Squircle",
-          circle: "Circle",
-          leaf: "Leaf",
-        };
         if (activeFrameMode === "flowcode") {
-          styleSummaryTextEl.textContent = "Circular Flowcode · Medallion";
-          scanStatus.textContent = ratio < 3.0 ? "Low Contrast Risk" : "Optimal Read";
+          styleSummaryTextEl.textContent = t("style.summaryFlowcode");
+          scanStatus.textContent = ratio < 3.0 ? t("scan.lowContrast") : t("scan.optimal");
           scanStatus.className = ratio < 3.0 ? "telemetryVal warn" : "telemetryVal good";
           return;
         }
 
-        styleSummaryTextEl.textContent = `${modNames[activeModuleStyle] || "Custom"} · ${eyeNames[activeEyeFrame] || "Custom"} Eyes`;
+        const moduleKey = `module.${activeModuleStyle}`;
+        const eyeKey = `eye.${activeEyeFrame}`;
+        styleSummaryTextEl.textContent = t("style.summary", {
+          module: moduleKey in I18N.en ? t(moduleKey) : t("style.custom"),
+          eye: eyeKey in I18N.en ? t(eyeKey) : t("style.custom"),
+        });
 
         if (ratio < 3.5) {
-          scanStatus.textContent = "Low Contrast Risk";
+          scanStatus.textContent = t("scan.lowContrast");
           scanStatus.className = "telemetryVal warn";
         } else if (inverted) {
-          scanStatus.textContent = "Inverted Polarity";
+          scanStatus.textContent = t("scan.inverted");
           scanStatus.className = "telemetryVal warn";
         } else {
-          scanStatus.textContent = "Optimal Read";
+          scanStatus.textContent = t("scan.optimal");
           scanStatus.className = "telemetryVal good";
         }
       }
@@ -2181,18 +3562,23 @@
       function drawCurvedBottomText(ctx, text, cx, cy, radius, fillColor, fontSize) {
         if (!text) return;
         ctx.save();
-        ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+        ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", "Kantumruy Pro", sans-serif`;
         ctx.fillStyle = fillColor;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
-        const chars = text.split("");
-        const charAngle = fontSize * 0.72 / radius;
-        const totalAngle = charAngle * (chars.length - 1);
-        const startAngle = Math.PI / 2 + totalAngle / 2;
+        const chars = splitGlyphClusters(text);
+        // Latin keeps the fixed pitch; Khmer clusters are wider, so use their measured width.
+        const basePitch = fontSize * 0.72;
+        const pitches = chars.map((ch) =>
+          /[\u1780-\u17FF]/.test(ch) ? Math.max(basePitch, ctx.measureText(ch).width * 1.06) : basePitch
+        );
+        const steps = chars.map((ch, i) => (i === 0 ? 0 : (pitches[i - 1] + pitches[i]) / 2 / radius));
+        const totalAngle = steps.reduce((a, b) => a + b, 0);
+        let theta = Math.PI / 2 + totalAngle / 2;
 
         for (let i = 0; i < chars.length; i++) {
-          const theta = startAngle - i * charAngle;
+          theta -= steps[i];
           const x = cx + radius * Math.cos(theta);
           const y = cy + radius * Math.sin(theta);
           ctx.save();
@@ -2339,7 +3725,7 @@
           return false;
         }
 
-        const brandStr = (brandTextEl ? brandTextEl.value.trim() : "SoFi");
+        const brandStr = (brandTextEl ? brandTextEl.value.trim() : "");
         const rimStr = (rimTextEl ? rimTextEl.value.trim() : "PRIVACY.FLOWCODE.COM");
         const eyeTagStr = (eyeTagTextEl ? eyeTagTextEl.value.trim() : "FLOWCODE");
         const hasCenterBrand = Boolean(activeLogoImage || brandStr);
@@ -2371,16 +3757,21 @@
               continue;
             }
 
-            // Keep center brand banner / logo zone clear
+            // Keep center brand banner / logo zone clear (compact to preserve ECC H scannability)
             if (hasCenterBrand) {
-              const clearW = R_orbit * 0.44;
-              const clearH = R_orbit * 0.165;
+              const clearW = R_orbit * 0.28;
+              const clearH = R_orbit * 0.115;
               if (Math.abs(dx) < clearW && Math.abs(dy) < clearH) {
                 continue;
               }
             }
 
             const inCore = r >= 0 && r < count && c >= 0 && c < count;
+            // Enforce a 1-module quiet-zone moat between core QR modules and outer decorative halo dots
+            const inQuietMoat =
+              !inCore && r >= -1 && r <= count && c >= -1 && c <= count;
+            if (inQuietMoat) continue;
+
             let drawDot = false;
             if (inCore) {
               drawDot = isRotatedDark(r, c);
@@ -2446,7 +3837,7 @@
           ctx.fill();
 
           if (notchedBottom && eyeTagStr) {
-            ctx.font = `italic 800 ${Math.round(cellSize * 1.05)}px "Plus Jakarta Sans", sans-serif`;
+            ctx.font = `italic 800 ${Math.round(cellSize * 1.05)}px "Plus Jakarta Sans", "Kantumruy Pro", sans-serif`;
             ctx.textAlign = "center";
             ctx.textBaseline = "top";
             ctx.fillText(eyeTagStr, ex + outerW / 2, ey + outerW + cellSize * 0.25);
@@ -2487,8 +3878,8 @@
           ctx.save();
           ctx.fillStyle = darkColor;
           ctx.strokeStyle = darkColor;
-          const fontSize = Math.round(R_orbit * 0.235);
-          ctx.font = `800 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+          const fontSize = Math.round(R_orbit * 0.175);
+          ctx.font = `800 ${fontSize}px "Plus Jakarta Sans", "Kantumruy Pro", sans-serif`;
           ctx.textBaseline = "middle";
 
           const textMetrics = ctx.measureText(brandStr);
@@ -2540,17 +3931,206 @@
         return canvas;
       }
 
+      // Wrap QR Canvas inside a High-DPI Printable Wi-Fi Access Sign Card
+      function renderWifiSignCard(qrCanvas, targetSize, lightColor, darkColor, accentColor) {
+        const scale = 2; // 2x retina supersampling for crisp card typography
+        const cardW = Math.round(targetSize * 1.12) * scale;
+        const cardH = Math.round(targetSize * 1.48) * scale;
+
+        const cardCanvas = document.createElement("canvas");
+        cardCanvas.width = cardW;
+        cardCanvas.height = cardH;
+        cardCanvas.style.width = `${Math.round(targetSize * 1.04)}px`;
+        cardCanvas.style.height = "auto";
+        const ctx = cardCanvas.getContext("2d");
+
+        // Determine card theme polarity
+        const isDarkTheme = hexToLuminance(lightColor) < 0.25;
+        const cardBg = isDarkTheme ? "#0d111a" : "#ffffff";
+        const cardSubSurface = isDarkTheme ? "#151b28" : "#f3f6fa";
+        const cardBorder = isDarkTheme ? "rgba(255, 255, 255, 0.14)" : "rgba(11, 18, 32, 0.12)";
+        const primaryInk = isDarkTheme ? "#f8fafc" : "#0b1220";
+        const mutedInk = isDarkTheme ? "#94a3b8" : "#64748b";
+        const badgeAccent = accentColor || "#0d9488";
+
+        const pad = Math.round(cardW * 0.055);
+        const cornerR = Math.round(cardW * 0.055);
+
+        // 1. Card Outer Body
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(0, 0, cardW, cardH, cornerR);
+        ctx.fillStyle = cardBg;
+        ctx.fill();
+        ctx.lineWidth = Math.max(2, Math.round(cardW * 0.006));
+        ctx.strokeStyle = cardBorder;
+        ctx.stroke();
+        ctx.restore();
+
+        // 2. Top Header Banner ("WI-FI NETWORK ACCESS" + Protocol Tag)
+        const headerY = pad * 0.92;
+        const headerH = Math.round(cardW * 0.088);
+
+        ctx.save();
+        // Wi-Fi Icon Badge on Left
+        const iconBox = headerH;
+        ctx.beginPath();
+        ctx.roundRect(pad, headerY, iconBox, iconBox, Math.round(iconBox * 0.28));
+        ctx.fillStyle = badgeAccent;
+        ctx.fill();
+
+        // Draw crisp Wi-Fi arcs inside iconBox
+        const icx = pad + iconBox / 2;
+        const icy = headerY + iconBox * 0.68;
+        ctx.strokeStyle = "#ffffff";
+        ctx.fillStyle = "#ffffff";
+        ctx.lineWidth = Math.max(2, iconBox * 0.075);
+        ctx.lineCap = "round";
+
+        [0.44, 0.29, 0.15].forEach((radFactor) => {
+          ctx.beginPath();
+          ctx.arc(icx, icy, iconBox * radFactor, -Math.PI * 0.76, -Math.PI * 0.24);
+          ctx.stroke();
+        });
+        ctx.beginPath();
+        ctx.arc(icx, icy + iconBox * 0.03, iconBox * 0.048, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Title & Subtitle
+        const titleX = pad + iconBox + Math.round(cardW * 0.03);
+        ctx.fillStyle = primaryInk;
+        ctx.font = `800 ${Math.round(cardW * 0.038)}px "Plus Jakarta Sans", "Kantumruy Pro", sans-serif`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(t("card.title"), titleX, headerY + iconBox * 0.08);
+
+        ctx.fillStyle = mutedInk;
+        ctx.font = `600 ${Math.round(cardW * 0.023)}px "JetBrains Mono", "Kantumruy Pro", monospace`;
+        ctx.fillText(t("card.subtitle"), titleX, headerY + iconBox * 0.58);
+
+        // Security Pill on Top Right
+        const secText =
+          wifiAuth === "nopass" ? t("card.open") : wifiAuth === "WEP" ? "WEP" : "WPA2/3";
+        const pillFont = Math.round(cardW * 0.024);
+        ctx.font = `700 ${pillFont}px "JetBrains Mono", "Kantumruy Pro", monospace`;
+        const pillW = ctx.measureText(secText).width + cardW * 0.045;
+        const pillH = iconBox * 0.58;
+        const pillX = cardW - pad - pillW;
+        const pillY = headerY + (iconBox - pillH) / 2;
+
+        ctx.beginPath();
+        ctx.roundRect(pillX, pillY, pillW, pillH, pillH / 2);
+        ctx.fillStyle = cardSubSurface;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = cardBorder;
+        ctx.stroke();
+
+        ctx.fillStyle = primaryInk;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(secText, pillX + pillW / 2, pillY + pillH / 2 + 1);
+        ctx.restore();
+
+        // 3. Center QR Matrix Stage
+        const qrDrawSize = Math.round(cardW - pad * 2.2);
+        const qrX = Math.round((cardW - qrDrawSize) / 2);
+        const qrY = Math.round(headerY + headerH + cardW * 0.035);
+
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(qrCanvas, qrX, qrY, qrDrawSize, qrDrawSize);
+        ctx.restore();
+
+        // 4. Bottom Credential Readout Box (SSID & Password)
+        const credY = qrY + qrDrawSize + Math.round(cardW * 0.035);
+        const credH = cardH - credY - pad;
+        const credW = cardW - pad * 2;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(pad, credY, credW, credH, Math.round(cardW * 0.032));
+        ctx.fillStyle = cardSubSurface;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = cardBorder;
+        ctx.stroke();
+
+        const innerPadX = pad + Math.round(cardW * 0.038);
+        const midY = credY + credH / 2;
+
+        // Horizontal divider line between SSID and Password
+        ctx.beginPath();
+        ctx.moveTo(pad + cardW * 0.03, midY);
+        ctx.lineTo(cardW - pad - cardW * 0.03, midY);
+        ctx.strokeStyle = cardBorder;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        const ssidVal = (wifiSsidEl && wifiSsidEl.value.trim()) || t("card.defaultSsid");
+        const passVal = wifiPassEl ? wifiPassEl.value : "";
+
+        // Row 1: NETWORK (SSID)
+        const row1Y = credY + credH * 0.25;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = mutedInk;
+        ctx.font = `600 ${Math.round(cardW * 0.022)}px "JetBrains Mono", "Kantumruy Pro", monospace`;
+        ctx.fillText(wifiHidden ? t("card.networkHidden") : t("card.network"), innerPadX, row1Y);
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = primaryInk;
+        ctx.font = `700 ${Math.round(cardW * 0.031)}px "Plus Jakarta Sans", "Kantumruy Pro", sans-serif`;
+        const maxValChars = 24;
+        const displaySsid =
+          ssidVal.length > maxValChars ? ssidVal.slice(0, maxValChars - 1) + "…" : ssidVal;
+        ctx.fillText(displaySsid, cardW - innerPadX, row1Y);
+
+        // Row 2: PASSWORD / KEY
+        const row2Y = credY + credH * 0.75;
+        ctx.textAlign = "left";
+        ctx.fillStyle = mutedInk;
+        ctx.font = `600 ${Math.round(cardW * 0.022)}px "JetBrains Mono", "Kantumruy Pro", monospace`;
+        ctx.fillText(t("card.password"), innerPadX, row2Y);
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = primaryInk;
+        ctx.font = `600 ${Math.round(cardW * 0.029)}px "JetBrains Mono", "Kantumruy Pro", monospace`;
+        let displayPass = "";
+        if (wifiAuth === "nopass") {
+          displayPass = t("card.noPassword");
+        } else if (!wifiShowCardPass) {
+          displayPass = "•".repeat(Math.min(12, Math.max(8, passVal.length || 8)));
+        } else {
+          displayPass =
+            passVal.length > maxValChars
+              ? passVal.slice(0, maxValChars - 1) + "…"
+              : passVal || "—";
+        }
+        ctx.fillText(displayPass, cardW - innerPadX, row2Y);
+        ctx.restore();
+
+        return cardCanvas;
+      }
+
       // Render Custom Styled QR Matrix + Quiet Zone + Optional Center Logo
       function renderStyledQRCanvas(qrModel, rawFallbackCanvas, marginModules, lightColor, darkColor, accentColor, targetSize) {
+        let coreCanvas;
         if (activeFrameMode === "flowcode") {
-          qrCodeContainer.style.borderRadius = "50%";
-          return renderFlowcodeMedallion(
+          coreCanvas = renderFlowcodeMedallion(
             qrModel,
             lightColor,
             darkColor,
             accentColor,
             targetSize
           );
+          if (isWifiMode && wifiCardMode) {
+            qrCodeContainer.style.borderRadius = "16px";
+            return renderWifiSignCard(coreCanvas, targetSize, lightColor, darkColor, accentColor);
+          }
+          qrCodeContainer.style.borderRadius = "50%";
+          return coreCanvas;
         }
         qrCodeContainer.style.borderRadius = "14px";
 
@@ -2722,6 +4302,11 @@
           ctx.restore();
         }
 
+        if (isWifiMode && wifiCardMode) {
+          qrCodeContainer.style.borderRadius = "16px";
+          return renderWifiSignCard(finalCanvas, targetSize, lightColor, darkColor, accentColor);
+        }
+
         return finalCanvas;
       }
 
@@ -2734,7 +4319,18 @@
         const accentColor = accentColorEl.value;
         const lightColor = lightColorEl.value;
 
-        charCountEl.textContent = `${payload.length} chars`;
+        // Auto-detect WIFI: payload if typed or selected from history
+        if (!syncingFromWifiBuilder && /^WIFI:/i.test(payload)) {
+          if (!isWifiMode) {
+            isWifiMode = true;
+            document.querySelectorAll(".chip[data-mode]").forEach((c) => {
+              c.classList.toggle("active", c.getAttribute("data-mode") === "wifi");
+            });
+          }
+          parseWifiPayloadToControls(payload);
+        }
+
+        charCountEl.textContent = t("common.chars", { n: payload.length });
         logoScaleValEl.textContent = `${logoScaleEl.value}%`;
         updateColorTelemetry();
         setError(null);
@@ -2744,10 +4340,10 @@
         if (!payload) {
           qrCodeContainer.style.display = "none";
           emptyStateEl.style.display = "flex";
-          statusText.textContent = "Standby";
+          statusText.textContent = t("status.standby");
           liveDot.style.background = "#5e6673";
           liveDot.style.boxShadow = "none";
-          metaText.textContent = "Awaiting payload";
+          metaText.textContent = isWifiMode ? t("preview.enterSsid") : t("preview.awaiting");
           downloadBtn.disabled = true;
           copyBtn.disabled = true;
           copyImgBtn.disabled = true;
@@ -2756,8 +4352,9 @@
 
         qrCodeContainer.style.display = "grid";
         emptyStateEl.style.display = "none";
-        statusText.textContent = "Calibrating…";
-        metaText.textContent = `${size}×${size}px · ECC ${ecc} · QZ ${margin}${activeLogoImage ? " · LOGO" : ""}`;
+        statusText.textContent = t("status.calibrating");
+        const modeTag = isWifiMode ? (wifiCardMode ? t("preview.tagWifiCard") : t("preview.tagWifi")) : "";
+        metaText.textContent = `${size}×${size}px · ECC ${ecc} · QZ ${margin}${activeLogoImage ? t("preview.tagLogo") : ""}${modeTag}`;
 
         const tempHolder = document.createElement("div");
         let qrInstance = null;
@@ -2771,7 +4368,7 @@
             correctLevel: getECC(ecc),
           });
         } catch (err) {
-          setError("Payload exceeds maximum capacity for this error recovery level.");
+          setError(t("err.capacity"));
           return;
         }
 
@@ -2790,9 +4387,9 @@
           qrCodeContainer.innerHTML = "";
           qrCodeContainer.appendChild(styledCanvas);
 
-          statusText.textContent = "Ready";
-          liveDot.style.background = "var(--accent)";
-          liveDot.style.boxShadow = "0 0 10px var(--accent)";
+          statusText.textContent = isWifiMode ? t("status.wifiReady") : t("status.ready");
+          liveDot.style.background = "var(--accent-fill)";
+          liveDot.style.boxShadow = "0 0 10px var(--accent-fill)";
           downloadBtn.disabled = false;
           copyBtn.disabled = false;
           copyImgBtn.disabled = false;
@@ -2818,23 +4415,25 @@
 
         const link = document.createElement("a");
         link.href = dataUrl;
-        const slug = payloadEl.value
-          .trim()
+        const slug = isWifiMode && wifiSsidEl && wifiSsidEl.value.trim()
+          ? `wifi-${wifiSsidEl.value.trim()}`
+          : payloadEl.value.trim();
+        const cleanSlug = slug
           .replace(/[^a-zA-Z0-9]+/g, "-")
           .replace(/^-|-$/g, "")
-          .slice(0, 24)
+          .slice(0, 28)
           .toLowerCase();
-        link.download = `qr-${slug || "matrix"}.png`;
+        link.download = `qr-${cleanSlug || "matrix"}.png`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        showToast("PNG exported");
+        showToast(isWifiMode && wifiCardMode ? t("toast.wifiCardExported") : t("toast.pngExported"));
       }
 
       async function copyQRImage() {
         const canvas = qrCodeContainer.querySelector("canvas");
         if (!canvas || !navigator.clipboard || !window.ClipboardItem) {
-          showToast("Image copy unsupported in this browser");
+          showToast(t("toast.imageCopyUnsupported"));
           return;
         }
         canvas.toBlob(async (blob) => {
@@ -2843,14 +4442,21 @@
             await navigator.clipboard.write([
               new ClipboardItem({ "image/png": blob }),
             ]);
-            showToast("Matrix image copied to clipboard");
+            showToast(t("toast.imageCopied"));
           } catch {
-            showToast("Clipboard permission denied");
+            showToast(t("toast.clipboardDenied"));
           }
         });
       }
 
       function clearAll() {
+        if (isWifiMode) {
+          if (wifiSsidEl) wifiSsidEl.value = "";
+          if (wifiPassEl) wifiPassEl.value = "";
+          syncWifiToPayload(false);
+          if (wifiSsidEl) wifiSsidEl.focus();
+          return;
+        }
         payloadEl.value = "";
         document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
         clearLogo();
@@ -2862,16 +4468,16 @@
         if (!payload) return;
         try {
           await navigator.clipboard.writeText(payload);
-          showToast("Payload copied to clipboard");
+          showToast(t("toast.payloadCopied"));
         } catch {
-          showToast("Copy blocked by browser");
+          showToast(t("toast.copyBlocked"));
         }
       }
 
       // Center Logo Upload & Controls
       function handleLogoFile(file) {
         if (!file || !file.type.startsWith("image/")) {
-          showToast("Please select a valid image file");
+          showToast(t("toast.invalidImage"));
           return;
         }
         const reader = new FileReader();
@@ -2882,23 +4488,18 @@
             logoThumbEl.innerHTML = "";
             const previewImg = document.createElement("img");
             previewImg.src = img.src;
-            previewImg.alt = "Uploaded logo";
+            previewImg.alt = t("logo.alt");
             logoThumbEl.appendChild(previewImg);
-
-            logoFileNameEl.textContent = file.name;
-            logoFileSubEl.textContent = `${img.naturalWidth}×${img.naturalHeight}px · Ready`;
             logoRemoveBtn.style.display = "inline-block";
 
             // Automatically promote Error Recovery to H (30%) for logo scannability
-            if (eccEl.value === "L" || eccEl.value === "M") {
-              eccEl.value = "H";
-              logoStatusHintEl.textContent = "Active · ECC boosted to H (30%)";
-            } else {
-              logoStatusHintEl.textContent = "Active · Center emblem locked";
-            }
+            const eccBoosted = eccEl.value === "L" || eccEl.value === "M";
+            if (eccBoosted) eccEl.value = "H";
+            logoMeta = { kind: "file", fileName: file.name, w: img.naturalWidth, h: img.naturalHeight, eccBoosted };
+            renderLogoMeta();
 
             generateQRCode(false);
-            showToast("Center logo embedded");
+            showToast(t("toast.logoEmbedded"));
           };
           img.src = e.target.result;
         };
@@ -2913,51 +4514,56 @@
         activeLogoImage = null;
         logoInputEl.value = "";
         logoThumbEl.innerHTML = defaultThumbSvg;
-        logoFileNameEl.textContent = "Upload or drop logo";
-        logoFileSubEl.textContent = "PNG, SVG, JPG, WebP";
         logoRemoveBtn.style.display = "none";
-        logoStatusHintEl.textContent = "Optional · Auto-ECC H";
+        if (wifiEmblemQuickBtn) wifiEmblemQuickBtn.classList.remove("active");
+        logoMeta = { kind: "none" };
+        renderLogoMeta();
         document.querySelectorAll("[data-emblem]").forEach((b) => {
           b.classList.toggle("active", b.getAttribute("data-emblem") === "none");
         });
         generateQRCode(false);
       }
 
+      function applyBuiltInEmblem(key) {
+        document
+          .querySelectorAll("[data-emblem]")
+          .forEach((b) => b.classList.toggle("active", b.getAttribute("data-emblem") === key));
+
+        if (wifiEmblemQuickBtn) {
+          const isWifi = key === "wifi";
+          wifiEmblemQuickBtn.classList.toggle("active", isWifi);
+          wifiEmblemQuickBtn.textContent = isWifi ? t("wifi.emblemBtnOn") : t("wifi.emblemBtnAdd");
+        }
+
+        if (!key || key === "none" || !builtInEmblems[key]) {
+          clearLogo();
+          return;
+        }
+
+        const svgMarkup = builtInEmblems[key];
+        const blob = new Blob([svgMarkup], { type: "image/svg+xml" });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          activeLogoImage = img;
+          logoThumbEl.innerHTML = svgMarkup;
+          logoRemoveBtn.style.display = "inline-block";
+
+          const eccBoosted = eccEl.value === "L" || eccEl.value === "M";
+          if (eccBoosted) eccEl.value = "H";
+          logoMeta = { kind: "emblem", key, eccBoosted };
+          renderLogoMeta();
+          generateQRCode(false);
+          URL.revokeObjectURL(url);
+        };
+        img.src = url;
+      }
+
       // Built-in Vector Emblem Selector
       document.querySelectorAll("[data-emblem]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const key = btn.getAttribute("data-emblem");
-          document
-            .querySelectorAll("[data-emblem]")
-            .forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-
-          if (!key || key === "none" || !builtInEmblems[key]) {
-            clearLogo();
-            return;
-          }
-
-          const svgMarkup = builtInEmblems[key];
-          const blob = new Blob([svgMarkup], { type: "image/svg+xml" });
-          const url = URL.createObjectURL(blob);
-          const img = new Image();
-          img.onload = () => {
-            activeLogoImage = img;
-            logoThumbEl.innerHTML = svgMarkup;
-            logoFileNameEl.textContent = `Emblem: ${btn.textContent.trim()}`;
-            logoFileSubEl.textContent = "Vector SVG · Ready";
-            logoRemoveBtn.style.display = "inline-block";
-
-            if (eccEl.value === "L" || eccEl.value === "M") {
-              eccEl.value = "H";
-              logoStatusHintEl.textContent = "Active · ECC boosted to H (30%)";
-            } else {
-              logoStatusHintEl.textContent = "Active · Vector emblem locked";
-            }
-            generateQRCode(false);
-            URL.revokeObjectURL(url);
-          };
-          img.src = url;
+          applyBuiltInEmblem(key);
         });
       });
 
@@ -3101,26 +4707,31 @@
         },
       };
 
+      function applyStylePreset(key, silent = false) {
+        const cfg = stylePresets[key];
+        if (!cfg) return;
+        document
+          .querySelectorAll("[data-style-preset]")
+          .forEach((b) => b.classList.toggle("active", b.getAttribute("data-style-preset") === key));
+        activeFrameMode = cfg.frame || "square";
+        activeModuleStyle = cfg.module;
+        activeEyeFrame = cfg.eyeFrame;
+        activeEyeBall = cfg.eyeBall;
+        activeShader = cfg.shader;
+        if (cfg.dark) darkColorEl.value = cfg.dark;
+        if (cfg.accent) accentColorEl.value = cfg.accent;
+        if (cfg.light) lightColorEl.value = cfg.light;
+        syncStyleUI();
+        if (!silent) {
+          generateQRCode(false);
+        }
+      }
+
       document.querySelectorAll("[data-style-preset]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const key = btn.getAttribute("data-style-preset");
-          const cfg = stylePresets[key];
-          if (!cfg) return;
-          document
-            .querySelectorAll("[data-style-preset]")
-            .forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          activeFrameMode = cfg.frame || "square";
-          activeModuleStyle = cfg.module;
-          activeEyeFrame = cfg.eyeFrame;
-          activeEyeBall = cfg.eyeBall;
-          activeShader = cfg.shader;
-          if (cfg.dark) darkColorEl.value = cfg.dark;
-          if (cfg.accent) accentColorEl.value = cfg.accent;
-          if (cfg.light) lightColorEl.value = cfg.light;
-          syncStyleUI();
-          generateQRCode(false);
-          showToast(`Style: ${btn.textContent.trim()}`);
+          applyStylePreset(key, false);
+          showToast(t("toast.style", { name: btn.textContent.trim() }));
         });
       });
 
@@ -3163,13 +4774,115 @@
         });
       });
 
-      // Preset Chips
+      // Mode & Preset Chips (Website URL, Wi-Fi Access, Email Direct, vCard Contact)
       document.querySelectorAll(".chip").forEach((chip) => {
         chip.addEventListener("click", () => {
           document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
           chip.classList.add("active");
-          payloadEl.value = chip.getAttribute("data-preset") || "";
-          generateQRCode(true);
+
+          const mode = chip.getAttribute("data-mode") || "url";
+          if (mode === "wifi") {
+            isWifiMode = true;
+            syncWifiControlsUI();
+            // Switch to high-contrast scannable style + Wi-Fi emblem if still on default inverted medallion
+            if (activeFrameMode === "flowcode") {
+              applyStylePreset("liquid-pro", true);
+            }
+            if (!activeLogoImage) {
+              applyBuiltInEmblem("wifi");
+            }
+            syncWifiToPayload(true);
+            showToast(t("toast.wifiStudio"));
+          } else {
+            isWifiMode = false;
+            syncWifiControlsUI();
+            payloadEl.value = chip.getAttribute("data-preset") || "";
+            generateQRCode(true);
+          }
+        });
+      });
+
+      // Wi-Fi Studio Interactive Event Listeners
+      if (wifiSsidEl) {
+        wifiSsidEl.addEventListener("input", () => syncWifiToPayload(false));
+        wifiSsidEl.addEventListener("change", () => syncWifiToPayload(true));
+      }
+
+      if (wifiPassEl) {
+        wifiPassEl.addEventListener("input", () => syncWifiToPayload(false));
+        wifiPassEl.addEventListener("change", () => syncWifiToPayload(true));
+      }
+
+      if (toggleWifiPassBtn && wifiPassEl) {
+        toggleWifiPassBtn.addEventListener("click", () => {
+          const isHidden = wifiPassEl.type === "password";
+          wifiPassEl.type = isHidden ? "text" : "password";
+          if (eyeIconOpenEl) eyeIconOpenEl.style.display = isHidden ? "none" : "block";
+          if (eyeIconClosedEl) eyeIconClosedEl.style.display = isHidden ? "block" : "none";
+        });
+      }
+
+      document.querySelectorAll("[data-wifi-auth]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          wifiAuth = btn.getAttribute("data-wifi-auth") || "WPA";
+          syncWifiControlsUI();
+          syncWifiToPayload(true);
+        });
+      });
+
+      if (wifiHiddenBtn) {
+        wifiHiddenBtn.addEventListener("click", () => {
+          wifiHidden = !wifiHidden;
+          syncWifiControlsUI();
+          syncWifiToPayload(true);
+        });
+      }
+
+      if (wifiShowCardPassBtn) {
+        wifiShowCardPassBtn.addEventListener("click", () => {
+          wifiShowCardPass = !wifiShowCardPass;
+          if (wifiShowCardPass && !wifiCardMode) {
+            wifiCardMode = true;
+          }
+          syncWifiControlsUI();
+          generateQRCode(false);
+        });
+      }
+
+      if (wifiCardModeBtn) {
+        wifiCardModeBtn.addEventListener("click", () => {
+          wifiCardMode = !wifiCardMode;
+          syncWifiControlsUI();
+          generateQRCode(false);
+          showToast(wifiCardMode ? t("toast.wifiCardOn") : t("toast.wifiCardOff"));
+        });
+      }
+
+      if (wifiEmblemQuickBtn) {
+        wifiEmblemQuickBtn.addEventListener("click", () => {
+          const isCurrentlyWifi = wifiEmblemQuickBtn.classList.contains("active");
+          if (isCurrentlyWifi) {
+            applyBuiltInEmblem("none");
+            showToast(t("toast.wifiEmblemOff"));
+          } else {
+            applyBuiltInEmblem("wifi");
+            showToast(t("toast.wifiEmblemOn"));
+          }
+        });
+      }
+
+      document.querySelectorAll("[data-wifi-sample]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          try {
+            const sample = JSON.parse(btn.getAttribute("data-wifi-sample") || "{}");
+            if (wifiSsidEl && sample.ssid !== undefined) wifiSsidEl.value = sample.ssid;
+            if (wifiPassEl && sample.pass !== undefined) wifiPassEl.value = sample.pass;
+            if (sample.auth) wifiAuth = sample.auth;
+            wifiHidden = Boolean(sample.hidden);
+            syncWifiControlsUI();
+            syncWifiToPayload(true);
+            showToast(t("toast.wifiTemplate", { ssid: sample.ssid }));
+          } catch {}
         });
       });
 
@@ -3188,11 +4901,11 @@
       // Event Listeners
       generateBtn.addEventListener("click", () => {
         if (!payloadEl.value.trim()) {
-          setError("Enter a URL or text payload to generate a QR code.");
+          setError(isWifiMode ? t("err.emptyWifi") : t("err.empty"));
           return;
         }
         generateQRCode(true);
-        showToast("Matrix calibrated");
+        showToast(t("toast.calibrated"));
       });
 
       downloadBtn.addEventListener("click", downloadQRCode);
@@ -3204,7 +4917,15 @@
       let debounceTimer;
       payloadEl.addEventListener("input", () => {
         clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => generateQRCode(false), 120);
+        debounceTimer = setTimeout(() => {
+          const val = payloadEl.value.trim();
+          if (/^WIFI:/i.test(val)) {
+            isWifiMode = true;
+            parseWifiPayloadToControls(val);
+            buildWifiPayloadString();
+          }
+          generateQRCode(false);
+        }, 120);
       });
 
       [
@@ -3226,18 +4947,119 @@
       payloadEl.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           if (!payloadEl.value.trim()) {
-            setError("Enter a URL or text payload to generate a QR code.");
+            setError(isWifiMode ? t("err.emptyWifi") : t("err.empty"));
             return;
           }
           generateQRCode(true);
-          showToast("Matrix calibrated");
+          showToast(t("toast.calibrated"));
         }
       });
+
+      // Apply a language to every tagged element, then refresh all live readouts
+      function applyLanguage(lang) {
+        currentLang = I18N[lang] ? lang : "en";
+        document.documentElement.lang = currentLang;
+        try {
+          localStorage.setItem(LANG_STORAGE_KEY, currentLang);
+        } catch {}
+
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          el.textContent = t(el.getAttribute("data-i18n"));
+        });
+        document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+          el.placeholder = t(el.getAttribute("data-i18n-placeholder"));
+        });
+        document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+          el.title = t(el.getAttribute("data-i18n-title"));
+        });
+        document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+          el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria")));
+        });
+        document.querySelectorAll(".langBtn").forEach((btn) => {
+          const isActive = btn.getAttribute("data-lang") === currentLang;
+          btn.classList.toggle("active", isActive);
+          btn.setAttribute("aria-pressed", String(isActive));
+        });
+
+        buildWifiPayloadString(); // refreshes Wi-Fi hint readouts
+        syncWifiControlsUI();
+        renderLogoMeta();
+        generateQRCode(false); // redraws canvas text (Wi-Fi card) in the new language
+      }
+
+      document.querySelectorAll(".langBtn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const lang = btn.getAttribute("data-lang");
+          if (lang === currentLang) return;
+          applyLanguage(lang);
+          showToast(t("lang.switched"));
+        });
+      });
+
+      // ── Appearance (System / Light / Dark) ──────────────────────────────
+      const THEME_STORAGE_KEY = "genqr-theme";
+      const THEME_PREFS = ["system", "light", "dark"];
+      const systemLightQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+      let themePref = "system";
+
+      function detectInitialThemePref() {
+        const fromUrl = new URLSearchParams(window.location.search).get("theme");
+        if (THEME_PREFS.includes(fromUrl)) return fromUrl;
+        try {
+          const saved = localStorage.getItem(THEME_STORAGE_KEY);
+          if (THEME_PREFS.includes(saved)) return saved;
+        } catch {}
+        return "system";
+      }
+
+      function applyTheme(pref) {
+        themePref = THEME_PREFS.includes(pref) ? pref : "system";
+        const resolved =
+          themePref === "system" ? (systemLightQuery && systemLightQuery.matches ? "light" : "dark") : themePref;
+        const root = document.documentElement;
+        if (root.getAttribute("data-theme") !== resolved) {
+          root.classList.add("themeSwitching");
+          root.setAttribute("data-theme", resolved);
+          requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("themeSwitching")));
+        }
+        document.querySelectorAll(".themeBtn").forEach((btn) => {
+          const isActive = btn.getAttribute("data-theme-pref") === themePref;
+          btn.classList.toggle("active", isActive);
+          btn.setAttribute("aria-pressed", String(isActive));
+        });
+      }
+
+      document.querySelectorAll(".themeBtn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const pref = btn.getAttribute("data-theme-pref");
+          if (pref === themePref) return;
+          applyTheme(pref);
+          try {
+            localStorage.setItem(THEME_STORAGE_KEY, themePref);
+          } catch {}
+          showToast(t("theme.switched", { name: t(`theme.${themePref}`) }));
+        });
+      });
+
+      // Follow the OS live while "System" is selected
+      if (systemLightQuery) {
+        const onSystemChange = () => {
+          if (themePref === "system") applyTheme("system");
+        };
+        if (systemLightQuery.addEventListener) systemLightQuery.addEventListener("change", onSystemChange);
+        else if (systemLightQuery.addListener) systemLightQuery.addListener(onSystemChange);
+      }
+
+      // Canvas text can't use a web font until it has loaded; redraw once fonts arrive.
+      if (document.fonts && document.fonts.addEventListener) {
+        document.fonts.addEventListener("loadingdone", () => generateQRCode(false));
+      }
 
       // Initial Boot Render
       syncStyleUI();
       renderHistory();
-      generateQRCode(false);
+      applyTheme(detectInitialThemePref());
+      applyLanguage(detectInitialLanguage());
     </script>
   </body>
 </html>
